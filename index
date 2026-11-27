@@ -1,0 +1,4328 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>工作日程與任務看板 | Work Schedule &amp; Task Board</title>
+
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            planner: {
+              bg: '#F4EDE2',
+              card: '#FFFDF9',
+              panel: '#FAF6EE',
+              header: '#EFE7DA',
+              border: '#E5DEC9',
+              borderStrong: '#D8CEBE',
+              ink: '#3B312B',
+              muted: '#7A6E65',
+              faint: '#9B8E82',
+              accent: '#B87A4B',
+              accentHover: '#9E653B',
+              accentSoft: '#F5E6D6',
+            },
+          },
+          boxShadow: {
+            card: '0 2px 10px -2px rgba(59, 49, 43, 0.06), 0 1px 3px rgba(59, 49, 43, 0.04)',
+            float: '0 20px 42px -12px rgba(59, 49, 43, 0.22), 0 4px 14px -4px rgba(59, 49, 43, 0.08)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    html, body {
+      height: 100%;
+      background-color: #F4EDE2;
+      color: #3B312B;
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Warm Beige Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FAF6EE;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D8CEBE;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #B87A4B;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(6px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-pop {
+      animation: popIn 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes slideUpDrawer {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-drawer {
+      animation: slideUpDrawer 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes toastRise {
+      from { opacity: 0; transform: translate(-50%, 12px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .animate-toast {
+      animation: toastRise 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Caramel pulse highlight when jumping from Search or Scheduled Time-Block Chip */
+    @keyframes caramelPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(184, 122, 75, 0); }
+      30% { box-shadow: 0 0 0 4px rgba(184, 122, 75, 0.55); background-color: #FBF0E2 !important; }
+      65% { box-shadow: 0 0 0 2px rgba(184, 122, 75, 0.30); }
+    }
+    .pulse-caramel {
+      animation: caramelPulse 2.1s ease-out;
+      border-color: #B87A4B !important;
+    }
+
+    /* Subtle badge bump when archiving a completed task */
+    @keyframes badgeBump {
+      0%, 100% { transform: scale(1); }
+      40% { transform: scale(1.26); background-color: #B87A4B; color: #FFFDF9; }
+    }
+    .animate-badge-bump {
+      animation: badgeBump 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Drag-over Month cell highlight */
+    .drop-cell-active {
+      background-color: #F6EAD9 !important;
+      outline: 2px dashed #B87A4B !important;
+      outline-offset: -2px;
+    }
+  </style>
+</head>
+<body class="bg-planner-bg text-planner-ink selection:bg-planner-accentSoft selection:text-planner-ink overflow-x-hidden">
+
+  <!-- =========================================================================
+       1. PRODUCTION AUTHENTICATION GATE (Strict Privacy + Grok Bot Friendly)
+          No Demo Bypass · No Public Sign-Up · Pre-Authorized Accounts Only
+       ========================================================================= -->
+  <section id="login-gate" class="min-h-screen w-full flex flex-col items-center justify-center px-4 py-8 relative">
+    <!-- Top-Right Instant Language Switcher -->
+    <div class="absolute top-4 right-4 sm:top-6 sm:right-6">
+      <div class="inline-flex p-0.5 rounded-xl bg-planner-header border border-planner-borderStrong shadow-xs" role="group" aria-label="Language toggle">
+        <button type="button" data-lang-switch="zh" class="lang-toggle-btn px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer">中</button>
+        <button type="button" data-lang-switch="en" class="lang-toggle-btn px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer">EN</button>
+      </div>
+    </div>
+
+    <div class="w-full max-w-md bg-planner-card rounded-3xl border border-planner-border shadow-float p-6 sm:p-8 animate-pop">
+      <!-- Brand Header -->
+      <div class="text-center mb-5">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-planner-accent text-[#FFFDF9] flex items-center justify-center shadow-card mb-3.5">
+          <i data-lucide="calendar-check-2" class="w-7 h-7"></i>
+        </div>
+        <h1 id="login-title" class="text-xl sm:text-2xl font-extrabold text-planner-ink tracking-tight">工作日程與任務看板</h1>
+        <p id="login-subtitle" class="text-xs sm:text-sm text-planner-muted mt-1.5 leading-relaxed">
+          私人與 AI 助理共用雲端工作區，受 Firebase 驗證與白名單規則雙重保護。
+        </p>
+      </div>
+
+      <!-- Privacy & Shared Collaboration Notice -->
+      <div class="mb-4 px-3.5 py-2.5 rounded-2xl bg-planner-panel border border-planner-border flex items-start gap-2.5">
+        <i data-lucide="shield-check" class="w-4 h-4 text-planner-accent shrink-0 mt-0.5"></i>
+        <p id="login-privacy-note" class="text-xs text-planner-muted leading-relaxed">
+          僅限預先授權之帳號（本人 Google / Email 及專屬 Grok Bot 帳號）登入存取同一工作區，不開放公開註冊。
+        </p>
+      </div>
+
+      <!-- Auth State Checking Indicator -->
+      <div id="auth-checking-bar" class="mb-4 px-3.5 py-2 rounded-xl bg-planner-panel border border-planner-border flex items-center justify-center gap-2 text-xs font-semibold text-planner-muted">
+        <span class="w-2 h-2 rounded-full bg-planner-accent animate-ping"></span>
+        <span id="auth-checking-text">正在確認登入狀態...</span>
+      </div>
+
+      <!-- Smart Diagnostic Box: Unauthorized Domain (Google Popup on Preview / New Host) -->
+      <div id="unauthorized-domain-box" class="hidden mb-4 p-3.5 rounded-2xl bg-[#FFF4E5] border border-[#FCD39D] text-[#7A3406] text-xs space-y-2.5">
+        <div class="font-bold flex items-center gap-1.5 text-[#B54708]">
+          <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+          <span id="unauth-domain-title">此網域尚未加入 Firebase 授權清單</span>
+        </div>
+        <p id="unauth-domain-desc" class="leading-relaxed">
+          請前往 Firebase Console → Authentication → Settings → Authorized domains 新增此網域（若在預覽視窗測試，請先用下方 Email 密碼登入）。
+        </p>
+        <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-planner-card border border-[#FCD39D]">
+          <code id="unauth-domain-host" class="text-[11px] font-mono font-bold text-planner-ink break-all">—</code>
+          <button
+            id="btn-copy-domain"
+            type="button"
+            class="shrink-0 px-2.5 py-1 rounded-lg bg-planner-accent hover:bg-planner-accentHover text-[#FFFDF9] text-[11px] font-bold transition-colors cursor-pointer"
+          >
+            複製網域
+          </button>
+        </div>
+      </div>
+
+      <!-- General Login Error Box -->
+      <div id="login-error-box" class="hidden mb-4 px-3.5 py-2.5 rounded-xl bg-[#FDECEC] border border-[#F5C2C7] text-[#B42318] text-xs font-medium leading-relaxed"></div>
+
+      <!-- Method A: Google Sign-In Button -->
+      <button
+        id="btn-google-login"
+        type="button"
+        class="w-full py-2.5 px-4 rounded-xl bg-planner-card hover:bg-planner-panel text-planner-ink border border-planner-borderStrong text-sm font-bold shadow-2xs transition-all flex items-center justify-center gap-2.5 cursor-pointer"
+      >
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+        </svg>
+        <span id="btn-google-login-text">使用 Google 帳號登入</span>
+      </button>
+
+      <!-- Divider -->
+      <div class="my-4 flex items-center gap-3">
+        <div class="h-px flex-1 bg-planner-border"></div>
+        <span id="login-divider-text" class="text-[11px] font-medium text-planner-faint">或使用授權 Email 登入（本人 / Grok Bot）</span>
+        <div class="h-px flex-1 bg-planner-border"></div>
+      </div>
+
+      <!-- Method B: Email & Password Sign-In Form (Stable Automation IDs for Grok Bot) -->
+      <form id="email-login-form" class="space-y-3" novalidate>
+        <div>
+          <label for="login-email" id="lbl-login-email" class="block text-xs font-semibold text-planner-muted mb-1">電子郵件 (Email)</label>
+          <input
+            id="login-email"
+            name="email"
+            type="email"
+            autocomplete="username"
+            required
+            placeholder="authorized@example.com"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-planner-panel border border-planner-border focus:bg-planner-card focus:border-planner-accent focus:outline-none focus:ring-2 focus:ring-planner-accent/20 text-sm text-planner-ink"
+          />
+        </div>
+        <div>
+          <label for="login-password" id="lbl-login-password" class="block text-xs font-semibold text-planner-muted mb-1">密碼 (Password)</label>
+          <input
+            id="login-password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+            placeholder="••••••••"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-planner-panel border border-planner-border focus:bg-planner-card focus:border-planner-accent focus:outline-none focus:ring-2 focus:ring-planner-accent/20 text-sm text-planner-ink"
+          />
+        </div>
+        <button
+          id="login-submit-btn"
+          type="submit"
+          class="w-full py-2.5 px-4 rounded-xl bg-planner-accent hover:bg-planner-accentHover text-[#FFFDF9] text-sm font-bold shadow-card transition-all flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <i data-lucide="lock" class="w-4 h-4 shrink-0"></i>
+          <span id="login-submit-text">授權帳號登入</span>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       2. PROTECTED SHARED WORKSPACE SHELL (Hidden until Authenticated)
+       ========================================================================= -->
+  <div id="app-shell" class="hidden h-screen flex flex-col overflow-hidden bg-planner-bg">
+
+    <!-- TOP NAVIGATION BAR (Page Tabs + Global Quick Search + "+ 新增" + 中/EN + Account) -->
+    <header class="shrink-0 bg-planner-panel border-b border-planner-border px-3 sm:px-5 py-2 z-30">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+
+        <!-- Left: Brand + Sync Status + Top Page Switcher Tabs -->
+        <div class="flex items-center gap-2.5 min-w-0 shrink-0">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-xl bg-planner-accent text-[#FFFDF9] flex items-center justify-center shadow-xs shrink-0">
+              <i data-lucide="calendar-check-2" class="w-4 h-4"></i>
+            </div>
+            <div class="hidden xl:block leading-tight">
+              <div id="brand-header-title" class="text-xs font-extrabold text-planner-ink tracking-tight">工作日程與任務看板</div>
+              <div class="flex items-center gap-1 text-[10px] text-planner-muted">
+                <span id="sync-status-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0"></span>
+                <span id="sync-status-text">共用雲端即時同步</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top-Level Page Switcher: 1) 工作日程及任務  2) 倒數計時 -->
+          <nav class="inline-flex items-center p-0.5 rounded-xl bg-planner-header border border-planner-borderStrong/80" aria-label="Primary pages">
+            <button
+              id="tab-page-schedule"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap"
+            >
+              <i data-lucide="layout-panel-left" class="w-3.5 h-3.5 shrink-0"></i>
+              <span id="tab-page-schedule-label">工作日程及任務</span>
+            </button>
+            <button
+              id="tab-page-countdown"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap"
+            >
+              <i data-lucide="timer" class="w-3.5 h-3.5 shrink-0"></i>
+              <span id="tab-page-countdown-label">倒數計時</span>
+              <span id="tab-countdown-badge" class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-planner-card/90 text-planner-ink tabular-nums">0</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- Center: Global Quick Search Bar (⌘K / Ctrl+K / /) -->
+        <div id="global-search-container" class="relative flex-1 min-w-[200px] max-w-md mx-1 order-3 md:order-2 w-full md:w-auto">
+          <div class="relative flex items-center">
+            <svg class="pointer-events-none absolute left-3 w-3.5 h-3.5 text-planner-faint" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="7.5"></circle>
+              <line x1="20" y1="20" x2="16.4" y2="16.4"></line>
+            </svg>
+            <input
+              id="global-search-input"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="搜尋日程、任務、客戶或備註... (⌘K)"
+              class="w-full pl-8 pr-14 py-1.5 rounded-xl bg-planner-card hover:bg-planner-card focus:bg-planner-card border border-planner-border focus:border-planner-accent focus:outline-none focus:ring-2 focus:ring-planner-accent/20 text-xs text-planner-ink placeholder:text-planner-faint transition-all"
+            />
+            <div id="search-kbd-hint" class="pointer-events-none absolute right-2 hidden sm:flex items-center">
+              <kbd class="px-1.5 py-0.5 rounded bg-planner-panel border border-planner-border text-[10px] font-bold text-planner-muted font-sans">⌘K</kbd>
+            </div>
+            <button
+              id="btn-search-clear"
+              type="button"
+              class="hidden absolute right-1.5 p-1 rounded-lg text-planner-muted hover:text-planner-ink hover:bg-planner-accentSoft transition-colors cursor-pointer"
+              aria-label="Clear search"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Floating Ivory Search Dropdown -->
+          <div
+            id="search-dropdown-panel"
+            class="hidden absolute left-0 right-0 mt-1.5 bg-planner-card rounded-2xl shadow-float border border-planner-border overflow-hidden z-50 animate-pop"
+          >
+            <!-- Category Filter Pills -->
+            <div class="px-2.5 py-2 bg-planner-panel border-b border-planner-border flex items-center gap-1 overflow-x-auto">
+              <button type="button" data-sfilter="all" class="search-filter-pill shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer">
+                <span class="sf-label">全部</span>
+                <span class="sf-count px-1.5 rounded-full text-[10px] font-bold tabular-nums">0</span>
+              </button>
+              <button type="button" data-sfilter="schedule" class="search-filter-pill shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer">
+                <span class="sf-label">日程</span>
+                <span class="sf-count px-1.5 rounded-full text-[10px] font-bold tabular-nums">0</span>
+              </button>
+              <button type="button" data-sfilter="task" class="search-filter-pill shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer">
+                <span class="sf-label">任務</span>
+                <span class="sf-count px-1.5 rounded-full text-[10px] font-bold tabular-nums">0</span>
+              </button>
+              <button type="button" data-sfilter="countdown" class="search-filter-pill shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer">
+                <span class="sf-label">倒數</span>
+                <span class="sf-count px-1.5 rounded-full text-[10px] font-bold tabular-nums">0</span>
+              </button>
+            </div>
+
+            <!-- Results List -->
+            <div id="search-results-list" class="max-h-[340px] overflow-y-auto divide-y divide-planner-border/60"></div>
+
+            <!-- Footer Keyboard Legend -->
+            <div class="px-3 py-1.5 bg-planner-panel border-t border-planner-border text-[10px] text-planner-faint flex items-center justify-between">
+              <span id="search-footer-hint">↑↓ 選擇 · Enter 跳轉定位 · Esc 關閉</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: "+ 新增" Button + Instant Language Switcher (中 / EN) + Account Menu -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 order-2 md:order-3">
+          <button
+            id="btn-open-add-modal"
+            type="button"
+            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-planner-accent hover:bg-planner-accentHover text-[#FFFDF9] text-xs font-bold shadow-card transition-all cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span id="btn-open-add-label">新增</span>
+          </button>
+
+          <!-- Instant Language Toggle -->
+          <div class="inline-flex p-0.5 rounded-xl bg-planner-header border border-planner-borderStrong/80" role="group" aria-label="Language toggle">
+            <button type="button" data-lang-switch="zh" class="lang-toggle-btn px-2 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer">中</button>
+            <button type="button" data-lang-switch="en" class="lang-toggle-btn px-2 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer">EN</button>
+          </div>
+
+          <!-- Account Dropdown -->
+          <div id="account-menu-wrap" class="relative">
+            <button
+              id="btn-account-menu"
+              type="button"
+              class="inline-flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-xl bg-planner-card hover:bg-planner-panel border border-planner-border text-xs font-semibold text-planner-ink transition-all cursor-pointer"
+            >
+              <span id="account-avatar" class="w-5 h-5 rounded-lg bg-planner-accentSoft text-planner-accent font-extrabold flex items-center justify-center text-[11px]">U</span>
+              <span id="account-name-short" class="hidden sm:inline max-w-[120px] truncate text-xs">—</span>
+              <svg class="w-3 h-3 text-planner-muted" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+
+            <div
+              id="account-dropdown-panel"
+              class="hidden absolute right-0 mt-2 bg-planner-card rounded-2xl border border-planner-border shadow-float p-4 z-50 animate-pop"
+              style="width: 19.5rem;"
+            >
+              <div class="pb-3 border-b border-planner-border">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="acct-status-heading" class="text-[10px] font-bold text-planner-faint uppercase tracking-wider">共用雲端工作區</span>
+                  <span id="acct-sync-pill" class="px-2 py-0.5 rounded-full bg-[#E6EFE8] text-[#2D4A36] text-[10px] font-bold">即時連線中</span>
+                </div>
+                <div id="acct-display-email" class="text-sm font-bold text-planner-ink truncate mt-1">—</div>
+
+                <!-- Full UID Display + Copy Button -->
+                <div class="mt-2.5 p-2.5 rounded-xl bg-planner-panel border border-planner-border flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-[10px] font-bold text-planner-faint">UID</div>
+                    <div id="acct-full-uid" class="text-[11px] font-mono text-planner-muted break-all leading-snug">—</div>
+                  </div>
+                  <button
+                    id="btn-copy-uid"
+                    type="button"
+                    class="shrink-0 px-2.5 py-1 rounded-lg bg-planner-card hover:bg-planner-accentSoft border border-planner-border text-[11px] font-bold text-planner-ink transition-colors cursor-pointer"
+                  >
+                    複製 UID
+                  </button>
+                </div>
+              </div>
+
+              <div class="pt-2.5 space-y-1">
+                <button
+                  id="btn-load-sample"
+                  type="button"
+                  class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-planner-ink hover:bg-planner-panel flex items-center gap-2.5 transition-colors cursor-pointer"
+                >
+                  <i data-lucide="sparkles" class="w-4 h-4 text-planner-accent shrink-0"></i>
+                  <span id="btn-load-sample-label">載入範例體驗</span>
+                </button>
+
+                <button
+                  id="btn-export-json"
+                  type="button"
+                  class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-planner-ink hover:bg-planner-panel flex items-center gap-2.5 transition-colors cursor-pointer"
+                >
+                  <i data-lucide="download" class="w-4 h-4 text-planner-accent shrink-0"></i>
+                  <span id="btn-export-json-label">匯出 JSON 備份</span>
+                </button>
+
+                <button
+                  id="btn-import-json"
+                  type="button"
+                  class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-planner-ink hover:bg-planner-panel flex items-center gap-2.5 transition-colors cursor-pointer"
+                >
+                  <i data-lucide="upload" class="w-4 h-4 text-planner-accent shrink-0"></i>
+                  <span id="btn-import-json-label">匯入 JSON</span>
+                </button>
+                <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
+
+                <button
+                  id="btn-sign-out"
+                  type="button"
+                  class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-[#B42318] hover:bg-[#FDECEC]/80 flex items-center gap-2.5 transition-colors cursor-pointer"
+                >
+                  <i data-lucide="log-out" class="w-4 h-4 shrink-0"></i>
+                  <span id="btn-sign-out-label">安全登出</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </header>
+
+    <!-- FIRESTORE PERMISSION-DENIED DIAGNOSTIC BANNER (Shown ONLY if Security Rules reject email) -->
+    <div id="permission-denied-banner" class="hidden shrink-0 bg-[#FDECEC] border-b border-[#F5C2C7] px-4 py-2.5 z-20">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-start gap-2.5 min-w-0">
+          <i data-lucide="shield-alert" class="w-4 h-4 text-[#B42318] shrink-0 mt-0.5"></i>
+          <div class="text-xs text-[#B42318] leading-relaxed">
+            <span id="perm-banner-title" class="font-extrabold">Firestore 權限被拒絕（Permission Denied）：</span>
+            <span id="perm-banner-desc">目前登入帳號尚未加入 Firestore Security Rules 白名單。</span>
+            <code id="perm-banner-email" class="ml-1 px-1.5 py-0.5 rounded bg-white/80 border border-[#F5C2C7] font-mono font-bold text-[#3B312B]">—</code>
+          </div>
+        </div>
+        <button
+          id="btn-perm-sign-out"
+          type="button"
+          class="shrink-0 px-3 py-1.5 rounded-xl bg-[#B42318] hover:bg-[#911C13] text-white text-xs font-bold transition-colors cursor-pointer"
+        >
+          登出切換帳號
+        </button>
+      </div>
+    </div>
+
+    <!-- =======================================================================
+         PAGE 1: SINGLE-SCREEN SIDE-BY-SIDE 70% CALENDAR + 30% TASKS ("一頁過")
+         Never split into separate mobile tabs — always side-by-side!
+         ======================================================================= -->
+    <main id="page-schedule" class="flex-1 min-h-0 overflow-x-auto overflow-y-hidden p-2.5 sm:p-3.5 lg:p-4">
+      <div class="h-full min-w-[640px] sm:min-w-0 grid grid-cols-[minmax(0,7fr)_minmax(260px,3fr)] gap-3 lg:gap-4">
+
+        <!-- LEFT 70%: INTERACTIVE CALENDAR (MONTH / WEEK / DAY) -->
+        <section id="calendar-panel" class="h-full min-h-0 flex flex-col bg-planner-card rounded-2xl border border-planner-border shadow-card overflow-hidden">
+          <!-- Calendar Toolbar -->
+          <div class="shrink-0 px-3 sm:px-4 py-2.5 bg-planner-panel border-b border-planner-border flex flex-wrap items-center justify-between gap-2">
+            <!-- Left: Prev / Today / Next + Dynamic Period Title -->
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="inline-flex items-center rounded-xl bg-planner-card border border-planner-border overflow-hidden shrink-0 shadow-2xs">
+                <button id="btn-cal-prev" type="button" class="px-2.5 py-1.5 hover:bg-planner-panel text-planner-ink transition-colors cursor-pointer" aria-label="Previous period">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                  </svg>
+                </button>
+                <button id="btn-cal-today" type="button" class="px-2.5 py-1 text-xs font-bold text-planner-ink hover:bg-planner-panel border-x border-planner-border transition-colors cursor-pointer">
+                  今天
+                </button>
+                <button id="btn-cal-next" type="button" class="px-2.5 py-1.5 hover:bg-planner-panel text-planner-ink transition-colors cursor-pointer" aria-label="Next period">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                  </svg>
+                </button>
+              </div>
+
+              <h2 id="cal-period-heading" class="text-sm sm:text-base font-extrabold text-planner-ink tracking-tight truncate">—</h2>
+            </div>
+
+            <!-- Right: Calendar Legend + Month / Week / Day View Switcher -->
+            <div class="flex items-center gap-2.5 ml-auto shrink-0">
+              <div class="hidden xl:flex items-center gap-2.5 text-[11px] font-medium text-planner-muted">
+                <span class="inline-flex items-center gap-1">
+                  <span class="w-2.5 h-2.5 rounded-xs bg-[#E8EEF2] border-l-2 border-[#4A6B82]"></span>
+                  <span id="cal-leg-event">日程</span>
+                </span>
+                <span class="inline-flex items-center gap-1">
+                  <span class="w-2.5 h-2.5 rounded-xs bg-[#E6EFE8] border-l-2 border-[#B87A4B]"></span>
+                  <span id="cal-leg-block">專注區塊</span>
+                </span>
+              </div>
+
+              <div class="inline-flex p-0.5 rounded-xl bg-planner-header border border-planner-borderStrong/80">
+                <button type="button" data-calview="month" class="cal-view-btn px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer">月</button>
+                <button type="button" data-calview="week" class="cal-view-btn px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer">週</button>
+                <button type="button" data-calview="day" class="cal-view-btn px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer">日</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Calendar Dynamic Viewport -->
+          <div id="calendar-viewport" class="flex-1 min-h-0 flex flex-col overflow-hidden bg-planner-card"></div>
+        </section>
+
+        <!-- RIGHT 30%: PENDING TASKS + DRAG-TO-SCHEDULE + COLLAPSIBLE COMPLETED HISTORY -->
+        <aside id="tasks-panel" class="h-full min-h-0 flex flex-col bg-planner-card rounded-2xl border border-planner-border shadow-card overflow-hidden">
+          <!-- Tasks Sticky Header -->
+          <div class="shrink-0 px-3.5 py-2.5 bg-planner-panel border-b border-planner-border">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <h2 id="tasks-panel-title" class="text-sm font-extrabold text-planner-ink truncate">待辦任務</h2>
+                <span id="tasks-pending-badge" class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-planner-accentSoft text-planner-accent border border-[#E3C9B0] tabular-nums shrink-0">0</span>
+              </div>
+
+              <button
+                id="btn-quick-add-task"
+                type="button"
+                class="w-7 h-7 rounded-xl bg-planner-card hover:bg-planner-accentSoft border border-planner-border text-planner-accent flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                title="新增任務"
+                aria-label="Add task"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Drag-Left Hint + 4-Tier Remaining Days Color Legend -->
+            <div class="mt-1.5 flex flex-wrap items-center justify-between gap-1">
+              <span id="tasks-drag-hint" class="text-[11px] font-semibold text-planner-accent truncate">
+                ← 拖拉至左側日曆排程
+              </span>
+              <div class="flex items-center gap-1.5 text-[10px] font-semibold text-planner-muted shrink-0">
+                <span class="inline-flex items-center gap-0.5"><span class="w-2 h-2 rounded-full bg-[#B42318]"></span><span id="urg-leg-red">≤0天</span></span>
+                <span class="inline-flex items-center gap-0.5"><span class="w-2 h-2 rounded-full bg-[#B54708]"></span><span id="urg-leg-orange">1-3</span></span>
+                <span class="inline-flex items-center gap-0.5"><span class="w-2 h-2 rounded-full bg-[#A16207]"></span><span id="urg-leg-amber">4-7</span></span>
+                <span class="inline-flex items-center gap-0.5"><span class="w-2 h-2 rounded-full bg-[#1D4ED8]"></span><span id="urg-leg-blue">&gt;7</span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scrollable Uncompleted Tasks List (Sorted ascending by remaining days) -->
+          <div id="pending-tasks-list" class="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2 bg-planner-panel/50"></div>
+
+          <!-- COLLAPSIBLE COMPLETED TASKS HISTORY DRAWER (Hidden when collapsed) -->
+          <div
+            id="completed-drawer"
+            class="hidden shrink-0 flex-col max-h-[45%] border-t border-planner-borderStrong bg-planner-panel animate-drawer"
+          >
+            <!-- Drawer Subheader + Two-Step Clear All Confirmation -->
+            <div class="shrink-0 px-3 py-1.5 bg-planner-header/80 border-b border-planner-border flex items-center justify-between gap-2">
+              <span id="completed-drawer-heading" class="text-[11px] font-bold text-planner-muted truncate">
+                已完成歷史紀錄
+              </span>
+
+              <div id="clear-history-step1" class="shrink-0">
+                <button
+                  id="btn-clear-history-ask"
+                  type="button"
+                  class="px-2 py-0.5 rounded-lg text-[11px] font-semibold text-planner-muted hover:text-[#B42318] hover:bg-[#FDECEC] transition-colors cursor-pointer"
+                >
+                  清空紀錄
+                </button>
+              </div>
+
+              <!-- Two-Step Inline Confirm (No browser confirm()!) -->
+              <div id="clear-history-step2" class="hidden items-center gap-1 shrink-0">
+                <span id="clear-history-prompt" class="text-[10px] font-bold text-[#B42318]">確定清空？</span>
+                <button
+                  id="btn-clear-history-yes"
+                  type="button"
+                  class="px-2 py-0.5 rounded-md bg-[#B42318] hover:bg-[#911C13] text-[#FFFDF9] text-[10px] font-bold transition-colors cursor-pointer"
+                >
+                  確定清空？
+                </button>
+                <button
+                  id="btn-clear-history-no"
+                  type="button"
+                  class="px-2 py-0.5 rounded-md bg-planner-card hover:bg-planner-panel border border-planner-border text-[10px] font-semibold text-planner-muted transition-colors cursor-pointer"
+                >
+                  取消
+                </button>
+              </div>
+            </div>
+
+            <!-- Scrollable Completed Items List -->
+            <div id="completed-tasks-list" class="flex-1 min-h-0 overflow-y-auto p-2 space-y-1.5"></div>
+          </div>
+
+          <!-- Pinned Compact Bottom Toggle Bar: 查看已完成紀錄 (N) -->
+          <div class="shrink-0 border-t border-planner-border bg-planner-panel">
+            <button
+              id="btn-toggle-completed-drawer"
+              type="button"
+              aria-expanded="false"
+              class="w-full px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-bold text-planner-muted hover:text-planner-ink hover:bg-planner-header/60 transition-colors cursor-pointer select-none"
+            >
+              <span class="inline-flex items-center gap-1.5 min-w-0">
+                <svg class="w-3.5 h-3.5 text-planner-accent shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path d="M9 11l3 3L22 4"></path>
+                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                </svg>
+                <span id="completed-toggle-text" class="truncate">查看已完成紀錄 (0)</span>
+                <span id="completed-count-pill" class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#DFD4C3] text-planner-ink tabular-nums">0</span>
+              </span>
+              <svg
+                id="completed-chevron-icon"
+                class="w-3.5 h-3.5 text-planner-faint transition-transform duration-200 shrink-0"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                viewBox="0 0 24 24"
+              >
+                <polyline points="18 15 12 9 6 15"></polyline>
+              </svg>
+            </button>
+          </div>
+        </aside>
+
+      </div>
+    </main>
+
+    <!-- =======================================================================
+         PAGE 2: COUNTDOWN DASHBOARD (倒數計時 / Countdown)
+         ======================================================================= -->
+    <main id="page-countdown" class="hidden flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
+      <div class="max-w-6xl mx-auto space-y-5">
+
+        <!-- Real-Time Ticking DD : HH : MM : SS Hero Spotlight -->
+        <section class="rounded-3xl bg-gradient-to-br from-[#FFFDF9] via-[#FAF6EE] to-[#EFE2CE] border border-planner-borderStrong shadow-card p-5 sm:p-7">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2 mb-2">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-planner-accent text-[#FFFDF9] text-[11px] font-bold">
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#FFFDF9] animate-pulse"></span>
+                  <span id="cd-hero-kicker">即將到來</span>
+                </span>
+                <span id="cd-hero-type-pill" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-bold border"></span>
+              </div>
+              <h2 id="cd-hero-title" class="text-xl sm:text-2xl lg:text-3xl font-extrabold text-planner-ink tracking-tight break-words">
+                尚無即將到來的倒數目標
+              </h2>
+              <p id="cd-hero-subtitle" class="text-xs sm:text-sm text-planner-muted mt-1.5 leading-relaxed">
+                點擊下方「＋ 新增倒數」建立重要里程碑，或新增有截止日的待辦任務，系統會每秒即時倒數。
+              </p>
+            </div>
+
+            <!-- Live Clock Boxes -->
+            <div class="grid grid-cols-4 gap-2.5 sm:gap-3 shrink-0">
+              <div class="bg-planner-card border border-planner-border rounded-2xl px-3 sm:px-4 py-3 text-center min-w-[64px] sm:min-w-[82px] shadow-2xs">
+                <div id="cd-clock-dd" class="text-2xl sm:text-3xl font-extrabold text-planner-ink tabular-nums">00</div>
+                <div id="cd-lbl-dd" class="text-[10px] font-bold text-planner-muted mt-0.5">天</div>
+              </div>
+              <div class="bg-planner-card border border-planner-border rounded-2xl px-3 sm:px-4 py-3 text-center min-w-[64px] sm:min-w-[82px] shadow-2xs">
+                <div id="cd-clock-hh" class="text-2xl sm:text-3xl font-extrabold text-planner-ink tabular-nums">00</div>
+                <div id="cd-lbl-hh" class="text-[10px] font-bold text-planner-muted mt-0.5">時</div>
+              </div>
+              <div class="bg-planner-card border border-planner-border rounded-2xl px-3 sm:px-4 py-3 text-center min-w-[64px] sm:min-w-[82px] shadow-2xs">
+                <div id="cd-clock-mm" class="text-2xl sm:text-3xl font-extrabold text-planner-ink tabular-nums">00</div>
+                <div id="cd-lbl-mm" class="text-[10px] font-bold text-planner-muted mt-0.5">分</div>
+              </div>
+              <div class="bg-planner-card border border-planner-border rounded-2xl px-3 sm:px-4 py-3 text-center min-w-[64px] sm:min-w-[82px] shadow-2xs">
+                <div id="cd-clock-ss" class="text-2xl sm:text-3xl font-extrabold text-planner-accent tabular-nums">00</div>
+                <div id="cd-lbl-ss" class="text-[10px] font-bold text-planner-muted mt-0.5">秒</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Countdown Filter Pills & "+ 新增倒數" Button -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex p-1 rounded-xl bg-planner-header border border-planner-borderStrong/80">
+            <button type="button" data-cdfilter="all" class="cd-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer">全部</button>
+            <button type="button" data-cdfilter="custom" class="cd-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer">專屬倒數</button>
+            <button type="button" data-cdfilter="tasks" class="cd-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer">任務死線</button>
+          </div>
+
+          <button
+            id="btn-add-countdown"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-planner-accent hover:bg-planner-accentHover text-[#FFFDF9] text-xs font-bold shadow-card transition-all cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span id="btn-add-countdown-label">新增倒數</span>
+          </button>
+        </div>
+
+        <!-- Visual Countdown Cards Grid -->
+        <div id="countdown-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pb-8"></div>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- =========================================================================
+       3. CLEAN ADD / EDIT MODAL (Grok-Bot Automation Friendly Semantic IDs)
+          No Category Field · Unified Semantic Inputs
+       ========================================================================= -->
+  <div id="item-modal-backdrop" class="hidden fixed inset-0 bg-[#261F19]/45 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-lg max-h-[92vh] flex flex-col bg-planner-card rounded-3xl border border-planner-border shadow-float overflow-hidden animate-pop">
+
+      <!-- Modal Header -->
+      <div class="px-5 py-3.5 bg-planner-panel border-b border-planner-border flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <h3 id="modal-heading" class="text-base font-extrabold text-planner-ink truncate">新增項目</h3>
+          <span id="modal-timeblock-tag" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E6EFE8] text-[#2D4A36] border border-[#BFD4C4] text-[10px] font-bold shrink-0">
+            🎯 <span id="modal-timeblock-tag-text">專注時間區塊</span>
+          </span>
+        </div>
+        <button id="btn-modal-close" type="button" class="p-1.5 rounded-xl text-planner-muted hover:text-planner-ink hover:bg-planner-header transition-colors cursor-pointer" aria-label="Close modal">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- 3-Way Segmented Type Switcher (Shown in Create Mode; Semantic IDs for Grok Bot) -->
+      <div id="modal-type-switcher-wrap" class="px-5 pt-4 shrink-0">
+        <div class="grid grid-cols-3 p-1 rounded-xl bg-planner-header border border-planner-borderStrong/80">
+          <button id="modal-type-event" type="button" class="py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer">日程</button>
+          <button id="modal-type-task" type="button" class="py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer">任務</button>
+          <button id="modal-type-countdown" type="button" class="py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer">倒數</button>
+        </div>
+      </div>
+
+      <!-- Modal Form -->
+      <form id="item-modal-form" class="p-5 space-y-3.5 overflow-y-auto" novalidate>
+        <div id="modal-error-banner" class="hidden px-3.5 py-2 rounded-xl bg-[#FDECEC] border border-[#F5C2C7] text-[#B42318] text-xs font-semibold"></div>
+
+        <!-- Completed Task Inspection & One-Click Restore Banner -->
+        <div id="modal-completed-banner" class="hidden px-3.5 py-2.5 rounded-xl bg-planner-panel border border-planner-border flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-4 h-4 rounded bg-[#857A6E] text-[#FFFDF9] flex items-center justify-center shrink-0">
+              <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </span>
+            <span id="modal-completed-info" class="text-xs font-semibold text-planner-muted truncate">已完成任務</span>
+          </div>
+          <button
+            id="btn-modal-restore"
+            type="button"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-planner-card hover:bg-planner-accentSoft border border-planner-borderStrong text-xs font-bold text-planner-accent transition-colors cursor-pointer shrink-0"
+          >
+            <span>↺</span>
+            <span id="btn-modal-restore-label">復原為未完成</span>
+          </button>
+        </div>
+
+        <!-- Title (Semantic ID: modal-title-input) -->
+        <div>
+          <label for="modal-title-input" id="lbl-modal-title" class="block text-xs font-bold text-planner-muted mb-1">標題 *</label>
+          <input
+            id="modal-title-input"
+            name="title"
+            type="text"
+            required
+            placeholder="輸入標題..."
+            class="w-full px-3.5 py-2 rounded-xl bg-planner-panel border border-planner-border focus:bg-planner-card focus:border-planner-accent focus:outline-none focus:ring-2 focus:ring-planner-accent/20 text-sm text-planner-ink"
+          />
+        </div>
+
+        <!-- Unified Date Row (Semantic ID: modal-date-input — adapts label for Event / Task / Countdown) -->
+        <div class="flex flex-wrap items-end justify-between gap-2.5">
+          <div class="flex-1 min-w-[165px]">
+            <label for="modal-date-input" id="lbl-modal-date" class="block text-xs font-bold text-planner-muted mb-1">日期 *</label>
+            <input
+              id="modal-date-input"
+              name="date"
+              type="date"
+              required
+              class="w-full px-3.5 py-2 rounded-xl bg-planner-panel border border-planner-border focus:bg-planner-card focus:border-planner-accent focus:outline-none text-sm text-planner-ink"
+            />
+          </div>
+
+          <!-- All-Day Toggle (Visible only for Event) -->
+          <label id="wrap-event-allday" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-planner-panel border border-planner-border cursor-pointer select-none">
+            <input id="modal-allday-checkbox" type="checkbox" class="w-4 h-4 rounded accent-[#B87A4B] cursor-pointer" />
+            <span id="lbl-modal-allday" class="text-xs font-semibold text-planner-ink">全天日程</span>
+          </label>
+
+          <!-- Optional Target Time (Visible only for Countdown) -->
+          <div id="wrap-countdown-time" class="hidden flex-1 min-w-[150px]">
+            <label for="modal-target-time" id="lbl-modal-cd-time" class="block text-xs font-bold text-planner-muted mb-1">目標時間（選填）</label>
+            <input
+              id="modal-target-time"
+              type="time"
+              class="w-full px-3.5 py-2 rounded-xl bg-planner-panel border border-planner-border focus:bg-planner-card focus:border-planner-accent focus:outline-none text-sm text-planner-ink"
+            />
+          </div>
+        </div>
+
+        <!-- Event Start / End Times (Semantic IDs: modal-start-time, modal-end-time) -->
+        <div id="wrap-event-times" class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="modal-start-time" id="lbl-modal-start" class="block text-xs font-bold text-planner-muted mb-1">開始時間</label>
+            <input
+              id="modal-start-time"
+              name="startTime"
+              type="time"
+              value="09:00"
+              class="w-full px-3.5 py-2 rounded-xl bg-planner-panel border border-planner-border focus:bg-planner-card focus:border-planner-accent focus:outline-none text-sm text-planner-ink"
+            />
+          </div>
+          <div>
+            <label for="modal-end-time" id="lbl-modal-end" class="block text-xs font-bold text-planner-muted mb-1">結束時間</label>
+            <input
+              id="modal-end-time"
+              name="endTime"
+              type="time"
+              value="10:00"
+              class="w-full px-3.5 py-2 rounded-xl bg-planner-panel border border-planner-border focus:bg-planner-card focus:border-planner-accent focus:outline-none text-sm text-planner-ink"
+            />
+          </div>
+        </div>
+
+        <!-- Live Urgency Pill Preview (Shown for Task & Countdown) -->
+        <div id="modal-urgency-preview" class="hidden pt-0.5 text-xs"></div>
+
+        <!-- Notes Field (Semantic ID: modal-notes-input — Strictly NO Category Field) -->
+        <div>
+          <label for="modal-notes-input" id="lbl-modal-notes" class="block text-xs font-bold text-planner-muted mb-1">備註 (Notes)</label>
+          <textarea
+            id="modal-notes-input"
+            name="notes"
+            rows="3"
+            placeholder="輸入專案細節、客戶聯絡人或備忘..."
+            class="w-full px-3.5 py-2 rounded-xl bg-planner-panel border border-planner-border focus:bg-planner-card focus:border-planner-accent focus:outline-none focus:ring-2 focus:ring-planner-accent/20 text-sm text-planner-ink resize-none"
+          ></textarea>
+        </div>
+
+        <!-- Collaboration Audit Meta (Shown when editing an existing shared item) -->
+        <div id="modal-updated-by" class="hidden text-[11px] text-planner-faint"></div>
+
+        <!-- Modal Footer -->
+        <div class="pt-2.5 border-t border-planner-border flex items-center justify-between gap-2">
+          <button
+            id="btn-modal-delete"
+            type="button"
+            class="hidden px-3.5 py-2 rounded-xl text-xs font-bold text-[#B42318] hover:bg-[#FDECEC] transition-colors cursor-pointer"
+          >
+            刪除
+          </button>
+
+          <div class="flex items-center gap-2 ml-auto">
+            <button
+              id="btn-modal-cancel"
+              type="button"
+              class="px-4 py-2 rounded-xl bg-planner-panel hover:bg-planner-header border border-planner-border text-xs font-bold text-planner-ink transition-colors cursor-pointer"
+            >
+              取消
+            </button>
+            <button
+              id="modal-save-btn"
+              type="submit"
+              class="px-5 py-2 rounded-xl bg-planner-accent hover:bg-planner-accentHover text-[#FFFDF9] text-xs font-bold shadow-card transition-colors cursor-pointer"
+            >
+              儲存
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       4. FLOATING TOAST NOTIFICATION BAR (Supports Undo & Edit Time Actions)
+       ========================================================================= -->
+  <div id="toast-bar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 w-max max-w-[94vw] sm:max-w-lg animate-toast">
+    <div class="bg-planner-ink text-[#FFFDF9] px-4 py-2.5 rounded-2xl shadow-float border border-[#54473B] flex items-center gap-3 text-xs sm:text-sm font-medium">
+      <span id="toast-message" class="leading-snug"></span>
+      <div id="toast-actions" class="flex items-center gap-1.5 shrink-0"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       5. PRODUCTION FIREBASE v11 SDK + SHARED WORKSPACE APPLICATION LOGIC
+       ========================================================================= -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import {
+      getAuth,
+      onAuthStateChanged,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithEmailAndPassword,
+      signOut,
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import {
+      getFirestore,
+      collection,
+      doc,
+      addDoc,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      getDoc,
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+    // =========================================================================
+    // A. PRODUCTION FIREBASE INITIALIZATION (`personal-calendar-93186`)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyC7Zaf3Feyc868ubxzRQ3LTU-4iynyXmeA",
+      authDomain: "personal-calendar-93186.firebaseapp.com",
+      projectId: "personal-calendar-93186",
+      storageBucket: "personal-calendar-93186.firebasestorage.app",
+      messagingSenderId: "830476703279",
+      appId: "1:830476703279:web:4d7131c62278214a8298da"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    function refreshLucideIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        try {
+          window.lucide.createIcons();
+        } catch (_) {}
+      }
+    }
+    refreshLucideIcons();
+
+    const TARGET_ICON_SVG = `<svg class="w-3 h-3 shrink-0 inline-block" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1.5" fill="currentColor"></circle></svg>`;
+
+    // =========================================================================
+    // B. BILINGUAL DICTIONARY (中 / EN)
+    // =========================================================================
+    const I18N = {
+      zh: {
+        appTitle: '工作日程與任務看板',
+        loginSubtitle: '私人與 AI 助理共用雲端工作區，受 Firebase 驗證與白名單規則雙重保護。',
+        loginPrivacy: '僅限預先授權之帳號（本人 Google / Email 及專屬 Grok Bot 帳號）登入存取同一工作區，不開放公開註冊。',
+        authChecking: '正在確認登入狀態...',
+        googleLogin: '使用 Google 帳號登入',
+        orEmail: '或使用授權 Email 登入（本人 / Grok Bot）',
+        emailLbl: '電子郵件 (Email)',
+        passLbl: '密碼 (Password)',
+        loginSubmit: '授權帳號登入',
+        unauthDomainTitle: '此網域尚未加入 Firebase 授權清單',
+        unauthDomainDesc: '請前往 Firebase Console → Authentication → Settings → Authorized domains 新增此網域（若在預覽視窗測試，請先用下方 Email 密碼登入）。',
+        copyDomain: '複製網域',
+        domainCopiedToast: '已複製網域名稱',
+        errPopupBlocked: 'Google 登入彈窗被瀏覽器攔截或關閉。請允許彈出式視窗，或改用下方授權 Email 與密碼登入。',
+        errInvalidCred: '帳號或密碼不正確。請確認已在 Firebase Console → Authentication → Sign-in method 啟用「電子郵件/密碼」，並已於 Users 分頁預先建立此帳號。',
+        errEmailEmpty: '請輸入完整的授權電子郵件與密碼。',
+        permBannerTitle: 'Firestore 權限被拒絕（Permission Denied）：',
+        permBannerDesc: '此登入信箱尚未加入 Firestore Security Rules 白名單，請至 Firebase Console → Firestore → 規則 放行此信箱：',
+        permSignOutBtn: '登出切換帳號',
+        syncLive: '共用雲端即時同步',
+        syncPermErr: '資料庫權限受限',
+        sharedHeading: '共用雲端工作區',
+        syncConnected: '即時連線中',
+        copyUid: '複製 UID',
+        uidCopiedToast: '已複製完整 UID',
+        loadSample: '載入範例體驗',
+        exportBackup: '匯出 JSON 備份',
+        importBackup: '匯入 JSON',
+        exportedToast: '已匯出 JSON 備份檔案',
+        importedToast: (n) => `已成功匯入 ${n} 筆資料至共用雲端工作區`,
+        importInvalidErr: 'JSON 檔案格式無效，請選擇正確的備份檔案。',
+        signOut: '安全登出',
+        signedOutToast: '已安全登出並鎖定工作區',
+        tabSchedule: '工作日程及任務',
+        tabCountdown: '倒數計時',
+        searchPlaceholder: '搜尋日程、任務、客戶或備註... (⌘K)',
+        sfAll: '全部',
+        sfSchedule: '日程',
+        sfTask: '任務',
+        sfCountdown: '倒數',
+        searchFooter: '↑↓ 選擇 · Enter 跳轉定位 · Esc 關閉',
+        searchEmptyTitle: '找不到相符的項目',
+        searchEmptySub: '試試搜尋客戶名稱、專案關鍵字或備註內容。',
+        editItemTip: '編輯 / 檢視詳情',
+        typeSchedule: '日程',
+        typeTimeblock: '專注時間區塊',
+        typeTask: '任務',
+        typeCompleted: '✓ 已完成',
+        typeCountdown: '專屬倒數',
+        typeTaskDeadline: '任務死線',
+        addBtn: '新增',
+        today: '今天',
+        calLegEvent: '日程',
+        calLegBlock: '專注區塊',
+        viewMonth: '月',
+        viewWeek: '週',
+        viewDay: '日',
+        deadlinesAllDay: '截止任務 / 全天',
+        allDayTag: '全天',
+        emptyTimelineHint: '點擊下方時段新增日程，或從右側將任務拖拉至此排程',
+        moreItems: (n) => `+${n} 項`,
+        tasksHeading: '待辦任務',
+        dragLeftHint: '← 拖拉至左側日曆排程',
+        legRed: '≤0天',
+        legOrange: '1-3',
+        legAmber: '4-7',
+        legBlue: '>7',
+        dueToday: '今天到期',
+        overdueDays: (n) => `逾期 ${n} 天`,
+        daysLeft: (n) => `剩 ${n} 天`,
+        passedDays: (n) => `已過 ${n} 天`,
+        isToday: '就是今天',
+        emptyTasksTitle: '目前沒有待辦任務',
+        emptyTasksSub: '點擊右上角「＋ 新增」建立任務，或從帳號選單載入範例體驗拖拉排程。',
+        loadSampleBtn: '載入範例體驗',
+        showCompletedBar: (n) => `查看已完成紀錄 (${n})`,
+        hideCompletedBar: (n) => `收起已完成紀錄 (${n})`,
+        completedDrawerHeading: (n) => `已完成歷史紀錄 · 共 ${n} 項`,
+        clearAllAsk: '清空紀錄',
+        clearAllPrompt: '確定清空？',
+        confirmClearBtn: '確定清空',
+        confirmNo: '取消',
+        emptyCompletedMsg: '尚無已完成紀錄，打勾完成的任務會安全收納於此。',
+        doneTodayAt: (hm) => `完成於 今天 ${hm}`,
+        doneYesterdayAt: (hm) => `完成於 昨天 ${hm}`,
+        doneOnDate: (md, hm) => (hm ? `完成於 ${md} ${hm}` : `完成於 ${md}`),
+        origDeadline: (md) => `原定 ${md}`,
+        restoreBtn: '復原',
+        restoreFullBtn: '復原為未完成',
+        deletePermTip: '永久刪除此紀錄',
+        cdHeroKicker: '即將到來',
+        cdHeroEmptyTitle: '尚無即將到來的倒數目標',
+        cdHeroEmptySub: '點擊下方「＋ 新增倒數」建立重要里程碑，或新增有截止日的待辦任務，系統會每秒即時倒數。',
+        cdUnitDays: '天',
+        cdUnitHours: '時',
+        cdUnitMins: '分',
+        cdUnitSecs: '秒',
+        cdFilterAll: '全部',
+        cdFilterCustom: '專屬倒數',
+        cdFilterTasks: '任務死線',
+        addCountdownBtn: '新增倒數',
+        cdGridEmpty: '目前此分類尚無倒數項目。',
+        jumpToCal: '日曆檢視',
+        modalCreateTitle: '新增日程 / 任務 / 倒數',
+        modalEditSchedule: '編輯日程',
+        modalEditTimeblock: '編輯專注時間區塊',
+        modalEditTask: '編輯待辦任務',
+        modalInspectCompleted: '檢視 / 編輯已完成任務',
+        modalEditCountdown: '編輯專屬倒數',
+        fTitle: '標題 *',
+        phEvent: '例如：星辰科技 NovaTech 專案週會',
+        phTask: '例如：提交 Q4 預算提案',
+        phCountdown: '例如：年度產品發佈會',
+        fDateEvent: '日期 *',
+        fDateTask: '截止日期 (Deadline) *',
+        fDateCountdown: '目標日期 *',
+        fAllDay: '全天日程',
+        fStartTime: '開始時間',
+        fEndTime: '結束時間',
+        fTargetTime: '目標時間（選填）',
+        fNotes: '備註 (Notes)',
+        phNotes: '輸入專案細節、客戶聯絡人或備忘...',
+        updatedByMeta: (who, when) => `最後更新：${who} · ${when}`,
+        btnDelete: '刪除',
+        btnCancel: '取消',
+        btnSave: '儲存',
+        errTitleReq: '請輸入標題。',
+        errDateReq: '請選擇有效日期。',
+        errTimeOrder: '結束時間必須晚於開始時間。',
+        toastTaskDone: (t) => `已完成「${t}」（已收納至底部歷史區）`,
+        toastTaskRestored: (t) => `已復原「${t}」至待辦任務清單`,
+        toastItemDeleted: (t) => `已刪除「${t}」`,
+        toastHistoryCleared: (n) => `已清空 ${n} 筆已完成紀錄`,
+        toastScheduled: (t, md, s, e) => `已排程「${t}」於 ${md} ${s}–${e}`,
+        toastMoved: (t, md, slot) => `已改期「${t}」至 ${md} ${slot}`,
+        toastSaved: '已同步儲存至雲端工作區',
+        toastSampleLoaded: '已載入範例資料至共用工作區（含客戶備註與已完成紀錄）',
+        toastDayFull: '該日 09:00–23:00 時段已滿，已開啟自訂時間視窗。',
+        actionUndo: '復原',
+        actionEditTime: '調整時間',
+        weekdays: ['日', '一', '二', '三', '四', '五', '六'],
+        months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+      },
+      en: {
+        appTitle: 'Work Schedule & Task Board',
+        loginSubtitle: 'Shared cloud workspace for you & your Grok Bot assistant, secured by Firebase Auth & Security Rules.',
+        loginPrivacy: 'Restricted to pre-authorized accounts only (your Google / Email & Grok Bot Email). Public sign-up is disabled.',
+        authChecking: 'Verifying session...',
+        googleLogin: 'Sign in with Google',
+        orEmail: 'or sign in with authorized Email (Owner / Grok Bot)',
+        emailLbl: 'Email Address',
+        passLbl: 'Password',
+        loginSubmit: 'Sign In',
+        unauthDomainTitle: 'Domain Not Yet Authorized in Firebase',
+        unauthDomainDesc: 'Go to Firebase Console → Authentication → Settings → Authorized domains and add this domain (if testing inside a preview iframe, please sign in with Email & Password below).',
+        copyDomain: 'Copy Domain',
+        domainCopiedToast: 'Domain copied to clipboard',
+        errPopupBlocked: 'Google sign-in popup was blocked or closed. Please allow popups or sign in with Email & Password below.',
+        errInvalidCred: 'Invalid email or password. Ensure Email/Password sign-in is enabled in Firebase Authentication → Sign-in method and the account is pre-created in Users.',
+        errEmailEmpty: 'Please enter both email and password.',
+        permBannerTitle: 'Firestore Permission Denied:',
+        permBannerDesc: 'This signed-in email is not yet whitelisted in Firestore Security Rules:',
+        permSignOutBtn: 'Sign Out',
+        syncLive: 'Shared Cloud Live Sync',
+        syncPermErr: 'Permission Denied',
+        sharedHeading: 'Shared Cloud Workspace',
+        syncConnected: 'Live Synced',
+        copyUid: 'Copy UID',
+        uidCopiedToast: 'Full UID copied to clipboard',
+        loadSample: 'Load Sample Data',
+        exportBackup: 'Export JSON Backup',
+        importBackup: 'Import JSON',
+        exportedToast: 'Backup JSON downloaded',
+        importedToast: (n) => `Imported ${n} items into shared workspace`,
+        importInvalidErr: 'Invalid JSON backup file.',
+        signOut: 'Sign Out',
+        signedOutToast: 'Signed out and locked workspace',
+        tabSchedule: 'Schedule & Tasks',
+        tabCountdown: 'Countdown',
+        searchPlaceholder: 'Search schedules, tasks, clients, notes... (⌘K)',
+        sfAll: 'All',
+        sfSchedule: 'Schedules',
+        sfTask: 'Tasks',
+        sfCountdown: 'Countdowns',
+        searchFooter: '↑↓ Select · Enter Jump · Esc Close',
+        searchEmptyTitle: 'No matching items found',
+        searchEmptySub: 'Try searching a client name, project keyword, or note.',
+        editItemTip: 'Edit / Inspect details',
+        typeSchedule: 'Schedule',
+        typeTimeblock: 'Focus Time-Block',
+        typeTask: 'Task',
+        typeCompleted: '✓ Completed',
+        typeCountdown: 'Custom Countdown',
+        typeTaskDeadline: 'Task Deadline',
+        addBtn: 'Add',
+        today: 'Today',
+        calLegEvent: 'Schedule',
+        calLegBlock: 'Time-Block',
+        viewMonth: 'Month',
+        viewWeek: 'Week',
+        viewDay: 'Day',
+        deadlinesAllDay: 'Deadlines / All-Day',
+        allDayTag: 'All-day',
+        emptyTimelineHint: 'Click any time slot below to add, or drag a task from the right panel',
+        moreItems: (n) => `+${n} more`,
+        tasksHeading: 'Pending Tasks',
+        dragLeftHint: '← Drag left to schedule',
+        legRed: '≤0d',
+        legOrange: '1-3',
+        legAmber: '4-7',
+        legBlue: '>7',
+        dueToday: 'Due Today',
+        overdueDays: (n) => `${n}d overdue`,
+        daysLeft: (n) => `${n}d left`,
+        passedDays: (n) => `${n}d ago`,
+        isToday: 'Today',
+        emptyTasksTitle: 'No pending tasks',
+        emptyTasksSub: 'Click "+ Add" to create a task, or load sample data from the account menu.',
+        loadSampleBtn: 'Load Sample Data',
+        showCompletedBar: (n) => `Completed History (${n})`,
+        hideCompletedBar: (n) => `Hide Completed (${n})`,
+        completedDrawerHeading: (n) => `Completed History · ${n} item${n === 1 ? '' : 's'}`,
+        clearAllAsk: 'Clear All',
+        clearAllPrompt: 'Confirm?',
+        confirmClearBtn: 'Clear All',
+        confirmNo: 'Cancel',
+        emptyCompletedMsg: 'No completed tasks yet. Checked-off tasks are safely archived here.',
+        doneTodayAt: (hm) => `Done Today ${hm}`,
+        doneYesterdayAt: (hm) => `Done Yesterday ${hm}`,
+        doneOnDate: (md, hm) => (hm ? `Done ${md} ${hm}` : `Done ${md}`),
+        origDeadline: (md) => `Due ${md}`,
+        restoreBtn: 'Restore',
+        restoreFullBtn: 'Mark Incomplete',
+        deletePermTip: 'Delete permanently',
+        cdHeroKicker: 'UPCOMING NEXT',
+        cdHeroEmptyTitle: 'No upcoming countdowns',
+        cdHeroEmptySub: 'Click "+ New Countdown" or add a task with a deadline to track it live every second.',
+        cdUnitDays: 'DAYS',
+        cdUnitHours: 'HRS',
+        cdUnitMins: 'MIN',
+        cdUnitSecs: 'SEC',
+        cdFilterAll: 'All',
+        cdFilterCustom: 'Custom Countdowns',
+        cdFilterTasks: 'Task Deadlines',
+        addCountdownBtn: 'New Countdown',
+        cdGridEmpty: 'No countdown items in this filter.',
+        jumpToCal: 'View in Calendar',
+        modalCreateTitle: 'New Schedule / Task / Countdown',
+        modalEditSchedule: 'Edit Schedule',
+        modalEditTimeblock: 'Edit Focus Time-Block',
+        modalEditTask: 'Edit Task',
+        modalInspectCompleted: 'Inspect / Edit Completed Task',
+        modalEditCountdown: 'Edit Countdown',
+        fTitle: 'Title *',
+        phEvent: 'e.g., NovaTech Weekly Sync',
+        phTask: 'e.g., Submit Q4 Budget Proposal',
+        phCountdown: 'e.g., Annual Product Keynote',
+        fDateEvent: 'Date *',
+        fDateTask: 'Deadline Date *',
+        fDateCountdown: 'Target Date *',
+        fAllDay: 'All-day schedule',
+        fStartTime: 'Start Time',
+        fEndTime: 'End Time',
+        fTargetTime: 'Target Time (optional)',
+        fNotes: 'Notes',
+        phNotes: 'Project details, client contact, or notes...',
+        updatedByMeta: (who, when) => `Last updated by ${who} · ${when}`,
+        btnDelete: 'Delete',
+        btnCancel: 'Cancel',
+        btnSave: 'Save',
+        errTitleReq: 'Please enter a title.',
+        errDateReq: 'Please select a valid date.',
+        errTimeOrder: 'End time must be later than start time.',
+        toastTaskDone: (t) => `Completed "${t}" (saved to History)`,
+        toastTaskRestored: (t) => `Restored "${t}" to Pending Tasks`,
+        toastItemDeleted: (t) => `Deleted "${t}"`,
+        toastHistoryCleared: (n) => `Cleared ${n} completed task${n === 1 ? '' : 's'}`,
+        toastScheduled: (t, md, s, e) => `Scheduled "${t}" on ${md} ${s}–${e}`,
+        toastMoved: (t, md, slot) => `Rescheduled "${t}" to ${md} ${slot}`,
+        toastSaved: 'Saved & synced to shared workspace',
+        toastSampleLoaded: 'Sample data loaded into shared workspace!',
+        toastDayFull: 'Slots full between 09:00–23:00; opened custom time dialog.',
+        actionUndo: 'Undo',
+        actionEditTime: 'Edit Time',
+        weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+        months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+      },
+    };
+
+    // =========================================================================
+    // C. SHARED WORKSPACE STATE
+    // =========================================================================
+    const HOUR_HEIGHT = 56; // 56px per hour => 28px per 30-min slot
+
+    function getSavedLocalLanguage() {
+      try {
+        const saved = localStorage.getItem('planner_lang');
+        if (saved === 'zh' || saved === 'en') return saved;
+      } catch (_) {}
+      return 'zh';
+    }
+
+    function setSavedLocalLanguage(lang) {
+      try {
+        localStorage.setItem('planner_lang', lang);
+      } catch (_) {}
+    }
+
+    const state = {
+      lang: getSavedLocalLanguage(),
+      user: null,
+      permissionDenied: false,
+      activePage: 'schedule', // 'schedule' | 'countdown'
+      calView: 'month',       // 'month' | 'week' | 'day'
+      cursorDate: getTodayMidnight(),
+      timelineInitializedScroll: false,
+      cdFilter: 'all',        // 'all' | 'custom' | 'tasks'
+      events: [],             // from `workspaces/shared/events`
+      tasks: [],              // from `workspaces/shared/tasks`
+      countdowns: [],         // from `workspaces/shared/countdowns`
+      unsubs: [],
+      tickerId: null,
+      toastTimer: null,
+      dragPayload: null,
+      pulseItemId: null,
+      completedDrawerOpen: false,
+      confirmClearHistory: false,
+      search: {
+        query: '',
+        filter: 'all',
+        open: false,
+        activeIndex: 0,
+      },
+      modal: {
+        open: false,
+        mode: 'create', // 'create' | 'edit'
+        type: 'event',  // 'event' | 'task' | 'countdown'
+        editId: null,
+        editCollection: null, // 'events' | 'tasks' | 'countdowns'
+        editRaw: null,
+      },
+    };
+
+    function t(key, ...args) {
+      const dict = I18N[state.lang] || I18N.zh;
+      const val = dict[key];
+      return typeof val === 'function' ? val(...args) : val ?? key;
+    }
+
+    // =========================================================================
+    // D. DATE, TIME, ESCAPING & 4-TIER URGENCY BADGE ENGINE
+    // =========================================================================
+    function getTodayMidnight() {
+      const now = new Date();
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    }
+
+    function toYMD(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function parseYMD(ymd) {
+      if (!ymd || typeof ymd !== 'string') return getTodayMidnight();
+      const [y, m, d] = ymd.split('-').map(Number);
+      if (!y || !m || !d) return getTodayMidnight();
+      return new Date(y, m - 1, d);
+    }
+
+    function addDays(dateObj, days) {
+      const copy = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+      copy.setDate(copy.getDate() + days);
+      return copy;
+    }
+
+    function diffDaysFromToday(ymd) {
+      const target = parseYMD(ymd);
+      const today = getTodayMidnight();
+      return Math.round((target.getTime() - today.getTime()) / 86400000);
+    }
+
+    function hhmmToMinutes(hhmm) {
+      if (!hhmm || !hhmm.includes(':')) return 9 * 60;
+      const [h, m] = hhmm.split(':').map(Number);
+      return (Number.isNaN(h) ? 9 : h) * 60 + (Number.isNaN(m) ? 0 : m);
+    }
+
+    function minutesToHHMM(mins) {
+      const clamped = Math.max(0, Math.min(23 * 60 + 59, Math.round(mins)));
+      const h = Math.floor(clamped / 60);
+      const m = clamped % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function fmtShortMD(ymd) {
+      if (!ymd) return '—';
+      const d = parseYMD(ymd);
+      return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function fmtReadableDate(ymd) {
+      const d = parseYMD(ymd);
+      const wd = t('weekdays')[d.getDay()];
+      if (state.lang === 'en') {
+        return `${I18N.en.months[d.getMonth()].slice(0, 3)} ${d.getDate()}, ${d.getFullYear()} (${wd})`;
+      }
+      return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} (${wd})`;
+    }
+
+    function formatEpochTimestamp(epochMs) {
+      if (!epochMs) return t('typeCompleted');
+      const dt = new Date(typeof epochMs === 'number' ? epochMs : Date.parse(epochMs));
+      if (Number.isNaN(dt.getTime())) return t('typeCompleted');
+      const hm = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+      const completedDay = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+      const diff = Math.round((getTodayMidnight().getTime() - completedDay.getTime()) / 86400000);
+      if (diff === 0) return t('doneTodayAt', hm);
+      if (diff === 1) return t('doneYesterdayAt', hm);
+      const md = `${String(dt.getMonth() + 1).padStart(2, '0')}/${String(dt.getDate()).padStart(2, '0')}`;
+      return t('doneOnDate', md, hm);
+    }
+
+    function formatShortDateTime(epochMs) {
+      if (!epochMs) return '';
+      const dt = new Date(typeof epochMs === 'number' ? epochMs : Date.parse(epochMs));
+      if (Number.isNaN(dt.getTime())) return '';
+      const md = `${String(dt.getMonth() + 1).padStart(2, '0')}/${String(dt.getDate()).padStart(2, '0')}`;
+      const hm = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+      return `${md} ${hm}`;
+    }
+
+    function esc(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * Exact 4-Tier Remaining Days Urgency Badges:
+     * <= 0 days : Red    (bg-[#FDECEC] text-[#B42318] border-[#F5C2C7])
+     * 1-3 days  : Orange (bg-[#FFF4E5] text-[#B54708] border-[#FCD39D])
+     * 4-7 days  : Amber  (bg-[#FEFBE8] text-[#A16207] border-[#FDE68A])
+     * > 7 days  : Blue   (bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE])
+     */
+    function getUrgencyMeta(ymd, isCountdown = false) {
+      const days = diffDaysFromToday(ymd);
+      let label = '';
+      if (days < 0) label = isCountdown ? t('passedDays', Math.abs(days)) : t('overdueDays', Math.abs(days));
+      else if (days === 0) label = isCountdown ? t('isToday') : t('dueToday');
+      else label = t('daysLeft', days);
+
+      if (days <= 0) {
+        return {
+          days,
+          label,
+          pillCls: 'bg-[#FDECEC] text-[#B42318] border border-[#F5C2C7]',
+          calCls: 'bg-[#FDECEC] hover:bg-[#FAD8D8] text-[#B42318] border border-[#F5C2C7]',
+          dotCls: 'bg-[#B42318]',
+          barCls: 'bg-[#B42318]',
+          numCls: 'text-[#B42318]',
+        };
+      }
+      if (days <= 3) {
+        return {
+          days,
+          label,
+          pillCls: 'bg-[#FFF4E5] text-[#B54708] border border-[#FCD39D]',
+          calCls: 'bg-[#FFF4E5] hover:bg-[#FFE8C8] text-[#B54708] border border-[#FCD39D]',
+          dotCls: 'bg-[#B54708]',
+          barCls: 'bg-[#B54708]',
+          numCls: 'text-[#B54708]',
+        };
+      }
+      if (days <= 7) {
+        return {
+          days,
+          label,
+          pillCls: 'bg-[#FEFBE8] text-[#A16207] border border-[#FDE68A]',
+          calCls: 'bg-[#FEFBE8] hover:bg-[#FEF3C7] text-[#A16207] border border-[#FDE68A]',
+          dotCls: 'bg-[#A16207]',
+          barCls: 'bg-[#A16207]',
+          numCls: 'text-[#A16207]',
+        };
+      }
+      return {
+        days,
+        label,
+        pillCls: 'bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]',
+        calCls: 'bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1D4ED8] border border-[#BFDBFE]',
+        dotCls: 'bg-[#1D4ED8]',
+        barCls: 'bg-[#1D4ED8]',
+        numCls: 'text-[#1D4ED8]',
+      };
+    }
+
+    // =========================================================================
+    // E. SHARED WORKSPACE FIRESTORE REFERENCES & CRUD (`workspaces/shared/...`)
+    // =========================================================================
+    const eventsCol = () => collection(db, 'workspaces', 'shared', 'events');
+    const tasksCol = () => collection(db, 'workspaces', 'shared', 'tasks');
+    const countdownsCol = () => collection(db, 'workspaces', 'shared', 'countdowns');
+    const userPrefDoc = (uid) => doc(db, 'workspaces', 'shared', 'userPrefs', uid);
+
+    function actorEmail() {
+      return state.user?.email || state.user?.uid || 'unknown';
+    }
+
+    function setPermissionDeniedUI(denied) {
+      state.permissionDenied = denied;
+      const banner = document.getElementById('permission-denied-banner');
+      const dot = document.getElementById('sync-status-dot');
+      const txt = document.getElementById('sync-status-text');
+      const pill = document.getElementById('acct-sync-pill');
+
+      if (denied) {
+        banner.classList.remove('hidden');
+        document.getElementById('perm-banner-email').textContent = actorEmail();
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#B42318] shrink-0';
+        txt.textContent = t('syncPermErr');
+        pill.className = 'px-2 py-0.5 rounded-full bg-[#FDECEC] text-[#B42318] text-[10px] font-bold';
+        pill.textContent = t('syncPermErr');
+      } else {
+        banner.classList.add('hidden');
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0';
+        txt.textContent = t('syncLive');
+        pill.className = 'px-2 py-0.5 rounded-full bg-[#E6EFE8] text-[#2D4A36] text-[10px] font-bold';
+        pill.textContent = t('syncConnected');
+      }
+      refreshLucideIcons();
+    }
+
+    function handleFirestoreError(err) {
+      console.error('Firestore operation error:', err);
+      if (err && (err.code === 'permission-denied' || String(err.message || '').includes('Missing or insufficient permissions'))) {
+        setPermissionDeniedUI(true);
+      }
+    }
+
+    function stopSharedWorkspaceListeners() {
+      state.unsubs.forEach((fn) => {
+        try {
+          fn();
+        } catch (_) {}
+      });
+      state.unsubs = [];
+    }
+
+    function startSharedWorkspaceListeners(user) {
+      stopSharedWorkspaceListeners();
+      setPermissionDeniedUI(false);
+
+      // Load per-user language choice without affecting other collaborators/bots
+      getDoc(userPrefDoc(user.uid))
+        .then((snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
+            if (data && (data.lang === 'zh' || data.lang === 'en')) {
+              state.lang = data.lang;
+              setSavedLocalLanguage(data.lang);
+              applyTranslations();
+            }
+          }
+        })
+        .catch(() => {});
+
+      // 1. Real-Time Listener: Shared Events & Time-Blocks
+      const unsubEvents = onSnapshot(
+        eventsCol(),
+        (snap) => {
+          setPermissionDeniedUI(false);
+          state.events = snap.docs.map((d) => ({
+            id: d.id,
+            _col: 'events',
+            ...d.data(),
+          }));
+          renderAll();
+        },
+        handleFirestoreError
+      );
+
+      // 2. Real-Time Listener: Shared Tasks (Active & Completed History)
+      const unsubTasks = onSnapshot(
+        tasksCol(),
+        (snap) => {
+          setPermissionDeniedUI(false);
+          state.tasks = snap.docs.map((d) => ({
+            id: d.id,
+            _col: 'tasks',
+            ...d.data(),
+          }));
+          renderAll();
+        },
+        handleFirestoreError
+      );
+
+      // 3. Real-Time Listener: Shared Countdowns
+      const unsubCountdowns = onSnapshot(
+        countdownsCol(),
+        (snap) => {
+          setPermissionDeniedUI(false);
+          state.countdowns = snap.docs.map((d) => ({
+            id: d.id,
+            _col: 'countdowns',
+            ...d.data(),
+          }));
+          renderAll();
+        },
+        handleFirestoreError
+      );
+
+      state.unsubs.push(unsubEvents, unsubTasks, unsubCountdowns);
+    }
+
+    async function createSharedDoc(colName, fields) {
+      if (!state.user) return null;
+      try {
+        const colRef = collection(db, 'workspaces', 'shared', colName);
+        const docRef = await addDoc(colRef, {
+          ...fields,
+          updatedAt: Date.now(),
+          updatedBy: actorEmail(),
+        });
+        return docRef.id;
+      } catch (err) {
+        handleFirestoreError(err);
+        return null;
+      }
+    }
+
+    async function updateSharedDoc(colName, id, patch) {
+      if (!state.user || !id) return;
+      try {
+        const ref = doc(db, 'workspaces', 'shared', colName, id);
+        await updateDoc(ref, {
+          ...patch,
+          updatedAt: Date.now(),
+          updatedBy: actorEmail(),
+        });
+      } catch (err) {
+        handleFirestoreError(err);
+      }
+    }
+
+    async function deleteSharedDoc(colName, id) {
+      if (!state.user || !id) return;
+      try {
+        const ref = doc(db, 'workspaces', 'shared', colName, id);
+        await deleteDoc(ref);
+      } catch (err) {
+        handleFirestoreError(err);
+      }
+    }
+
+    async function saveUserLanguagePref(lang) {
+      setSavedLocalLanguage(lang);
+      if (!state.user) return;
+      try {
+        await setDoc(userPrefDoc(state.user.uid), { lang, updatedAt: Date.now() }, { merge: true });
+      } catch (_) {}
+    }
+
+    // =========================================================================
+    // F. DERIVED SELECTORS
+    // =========================================================================
+    function getPendingTasks() {
+      return state.tasks
+        .filter((tk) => !tk.completed)
+        .slice()
+        .sort((a, b) => {
+          const da = diffDaysFromToday(a.deadline);
+          const dbVal = diffDaysFromToday(b.deadline);
+          if (da !== dbVal) return da - dbVal;
+          return (a.title || '').localeCompare(b.title || '');
+        });
+    }
+
+    function getCompletedTasks() {
+      return state.tasks
+        .filter((tk) => Boolean(tk.completed))
+        .slice()
+        .sort((a, b) => (Number(b.completedAt) || 0) - (Number(a.completedAt) || 0));
+    }
+
+    function getTaskLinkedTimeBlocks(taskId) {
+      return state.events
+        .filter((ev) => Boolean(ev.isTimeBlock) && ev.linkedTaskId === taskId)
+        .slice()
+        .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
+    }
+
+    // =========================================================================
+    // G. AUTHENTICATION FLOWS & SMART LOGIN DIAGNOSTICS
+    // =========================================================================
+    function clearLoginDiagnostics() {
+      document.getElementById('login-error-box').classList.add('hidden');
+      document.getElementById('login-error-box').textContent = '';
+      document.getElementById('unauthorized-domain-box').classList.add('hidden');
+    }
+
+    function showLoginError(msg) {
+      const box = document.getElementById('login-error-box');
+      if (!msg) {
+        box.classList.add('hidden');
+        box.textContent = '';
+        return;
+      }
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function showUnauthorizedDomainBox() {
+      const box = document.getElementById('unauthorized-domain-box');
+      const host = window.location.hostname || window.location.host || 'localhost';
+      document.getElementById('unauth-domain-host').textContent = host;
+      box.classList.remove('hidden');
+      refreshLucideIcons();
+    }
+
+    function updateAccountHeaderDisplay() {
+      if (!state.user) return;
+      const label = state.user.email || state.user.displayName || state.user.uid;
+      const initial = (label.trim()[0] || 'U').toUpperCase();
+      document.getElementById('account-avatar').textContent = initial;
+      document.getElementById('account-name-short').textContent = label;
+      document.getElementById('acct-display-email').textContent = label;
+      document.getElementById('acct-full-uid').textContent = state.user.uid;
+    }
+
+    // Listen to Firebase Auth State automatically
+    onAuthStateChanged(auth, (fbUser) => {
+      document.getElementById('auth-checking-bar').classList.add('hidden');
+
+      if (fbUser) {
+        state.user = {
+          uid: fbUser.uid,
+          email: fbUser.email || '',
+          displayName: fbUser.displayName || '',
+        };
+        clearLoginDiagnostics();
+        document.getElementById('login-gate').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+
+        updateAccountHeaderDisplay();
+        startSharedWorkspaceListeners(state.user);
+        startLiveCountdownTicker();
+        applyTranslations();
+      } else {
+        stopSharedWorkspaceListeners();
+        if (state.tickerId) {
+          clearInterval(state.tickerId);
+          state.tickerId = null;
+        }
+        state.user = null;
+        state.events = [];
+        state.tasks = [];
+        state.countdowns = [];
+        state.permissionDenied = false;
+        state.search.query = '';
+        state.search.open = false;
+        state.completedDrawerOpen = false;
+        document.getElementById('global-search-input').value = '';
+        document.getElementById('login-password').value = '';
+
+        document.getElementById('app-shell').classList.add('hidden');
+        document.getElementById('login-gate').classList.remove('hidden');
+        applyTranslations();
+      }
+    });
+
+    async function handleGoogleSignIn() {
+      clearLoginDiagnostics();
+      const btn = document.getElementById('btn-google-login');
+      btn.disabled = true;
+      btn.classList.add('opacity-75');
+
+      try {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        console.warn('Google sign-in diagnostic:', err);
+        const code = err?.code || '';
+        if (code === 'auth/unauthorized-domain') {
+          showUnauthorizedDomainBox();
+        } else if (
+          code === 'auth/popup-blocked' ||
+          code === 'auth/popup-closed-by-user' ||
+          code === 'auth/cancelled-popup-request' ||
+          code === 'auth/operation-not-supported-in-this-environment'
+        ) {
+          showLoginError(t('errPopupBlocked'));
+        } else {
+          showLoginError(`${err?.message || code}`);
+        }
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-75');
+      }
+    }
+
+    async function handleEmailPasswordSignIn(e) {
+      e.preventDefault();
+      clearLoginDiagnostics();
+
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+
+      if (!email || !password) {
+        showLoginError(t('errEmailEmpty'));
+        return;
+      }
+
+      const btn = document.getElementById('login-submit-btn');
+      btn.disabled = true;
+      btn.classList.add('opacity-75');
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        console.warn('Email sign-in diagnostic:', err);
+        const code = err?.code || '';
+        if (
+          code === 'auth/invalid-credential' ||
+          code === 'auth/user-not-found' ||
+          code === 'auth/wrong-password' ||
+          code === 'auth/invalid-email' ||
+          code === 'auth/operation-not-allowed'
+        ) {
+          showLoginError(t('errInvalidCred'));
+        } else {
+          showLoginError(`${err?.message || code}`);
+        }
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-75');
+      }
+    }
+
+    async function handleSignOut() {
+      document.getElementById('account-dropdown-panel').classList.add('hidden');
+      try {
+        await signOut(auth);
+        showToast(t('signedOutToast'), { duration: 3000 });
+      } catch (err) {
+        console.error('Sign out error:', err);
+      }
+    }
+
+    // =========================================================================
+    // H. TOAST, CLIPBOARD, JSON BACKUP EXPORT & IMPORT
+    // =========================================================================
+    function showToast(message, { duration = 5500, actions = [] } = {}) {
+      if (state.toastTimer) clearTimeout(state.toastTimer);
+      const bar = document.getElementById('toast-bar');
+      const msgEl = document.getElementById('toast-message');
+      const actWrap = document.getElementById('toast-actions');
+
+      msgEl.textContent = message;
+      actWrap.innerHTML = '';
+
+      actions.forEach((act) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = act.label;
+        btn.className = act.primary
+          ? 'px-2.5 py-1 rounded-lg bg-planner-accent hover:bg-planner-accentHover text-[#FFFDF9] text-xs font-bold transition-colors cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg bg-[#52453A] hover:bg-[#665649] text-[#FFFDF9] text-xs font-semibold transition-colors cursor-pointer';
+        btn.addEventListener('click', () => {
+          hideToast();
+          if (act.onClick) act.onClick();
+        });
+        actWrap.appendChild(btn);
+      });
+
+      bar.classList.remove('hidden');
+      state.toastTimer = setTimeout(hideToast, duration);
+    }
+
+    function hideToast() {
+      if (state.toastTimer) clearTimeout(state.toastTimer);
+      state.toastTimer = null;
+      document.getElementById('toast-bar').classList.add('hidden');
+    }
+
+    function copyTextSafe(text, successMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(successMsg, { duration: 2600 });
+      } catch (e) {
+        console.warn('Copy failed:', e);
+      }
+    }
+
+    function exportWorkspaceJSON() {
+      document.getElementById('account-dropdown-panel').classList.add('hidden');
+      const stripInternal = (arr) =>
+        arr.map((item) => {
+          const copy = { ...item };
+          delete copy._col;
+          return copy;
+        });
+
+      const payload = {
+        schemaVersion: 2,
+        projectId: firebaseConfig.projectId,
+        workspace: 'workspaces/shared',
+        exportedAt: new Date().toISOString(),
+        exportedBy: actorEmail(),
+        events: stripInternal(state.events),
+        tasks: stripInternal(state.tasks),
+        countdowns: stripInternal(state.countdowns),
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `personal-calendar-backup-${toYMD(getTodayMidnight())}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast(t('exportedToast'), { duration: 3200 });
+    }
+
+    async function handleImportJSONFile(file) {
+      if (!file || !state.user) return;
+      document.getElementById('account-dropdown-panel').classList.add('hidden');
+
+      try {
+        const rawText = await file.text();
+        const parsed = JSON.parse(rawText);
+        let importedCount = 0;
+
+        // Support Schema v2 (`{ events, tasks, countdowns }`)
+        if (Array.isArray(parsed.events) || Array.isArray(parsed.tasks) || Array.isArray(parsed.countdowns)) {
+          for (const tk of parsed.tasks || []) {
+            if (!tk.title || !tk.deadline) continue;
+            await createSharedDoc('tasks', {
+              title: String(tk.title),
+              deadline: String(tk.deadline),
+              notes: String(tk.notes || ''),
+              completed: Boolean(tk.completed),
+              completedAt: tk.completed ? Number(tk.completedAt) || Date.now() : null,
+            });
+            importedCount++;
+          }
+          for (const ev of parsed.events || []) {
+            if (!ev.title || !ev.date) continue;
+            await createSharedDoc('events', {
+              title: String(ev.title),
+              date: String(ev.date),
+              startTime: String(ev.startTime || '09:00'),
+              endTime: String(ev.endTime || '10:00'),
+              allDay: Boolean(ev.allDay),
+              isTimeBlock: Boolean(ev.isTimeBlock),
+              linkedTaskId: ev.linkedTaskId || null,
+              notes: String(ev.notes || ''),
+            });
+            importedCount++;
+          }
+          for (const cd of parsed.countdowns || []) {
+            if (!cd.title || !cd.targetDate) continue;
+            await createSharedDoc('countdowns', {
+              title: String(cd.title),
+              targetDate: String(cd.targetDate),
+              targetTime: String(cd.targetTime || ''),
+              notes: String(cd.notes || ''),
+            });
+            importedCount++;
+          }
+        }
+        // Also seamlessly support Legacy Preview Backup (`{ items: [...] }`)
+        else if (Array.isArray(parsed.items)) {
+          for (const it of parsed.items) {
+            if (!it || !it.title) continue;
+            if (it.kind === 'task' && it.deadline) {
+              const cAt = it.completed
+                ? typeof it.completedAt === 'number'
+                  ? it.completedAt
+                  : Date.parse(it.completedAt) || Date.now()
+                : null;
+              await createSharedDoc('tasks', {
+                title: String(it.title),
+                deadline: String(it.deadline),
+                notes: String(it.notes || ''),
+                completed: Boolean(it.completed),
+                completedAt: cAt,
+              });
+              importedCount++;
+            } else if ((it.kind === 'event' || it.kind === 'timeblock') && it.date) {
+              await createSharedDoc('events', {
+                title: String(it.title),
+                date: String(it.date),
+                startTime: String(it.startTime || '09:00'),
+                endTime: String(it.endTime || '10:00'),
+                allDay: Boolean(it.allDay),
+                isTimeBlock: it.kind === 'timeblock' || Boolean(it.isTimeBlock),
+                linkedTaskId: it.linkedTaskId || null,
+                notes: String(it.notes || ''),
+              });
+              importedCount++;
+            } else if (it.kind === 'countdown' && it.targetDate) {
+              await createSharedDoc('countdowns', {
+                title: String(it.title),
+                targetDate: String(it.targetDate),
+                targetTime: String(it.targetTime || ''),
+                notes: String(it.notes || ''),
+              });
+              importedCount++;
+            }
+          }
+        } else {
+          showToast(t('importInvalidErr'), { duration: 4000 });
+          return;
+        }
+
+        showToast(t('importedToast', importedCount), { duration: 4200 });
+      } catch (err) {
+        console.error('JSON import error:', err);
+        showToast(t('importInvalidErr'), { duration: 4000 });
+      }
+    }
+
+    function pulseItemBriefly(itemId) {
+      if (!itemId) return;
+      state.pulseItemId = itemId;
+      setTimeout(() => {
+        if (state.pulseItemId === itemId) state.pulseItemId = null;
+      }, 2300);
+    }
+
+    function bumpCompletedCountBadge() {
+      const badge = document.getElementById('completed-count-pill');
+      if (!badge) return;
+      badge.classList.remove('animate-badge-bump');
+      void badge.offsetWidth;
+      badge.classList.add('animate-badge-bump');
+    }
+
+    // =========================================================================
+    // I. SAMPLE DATA SEEDER (Writes to `workspaces/shared/...`)
+    // =========================================================================
+    async function seedSharedSampleData() {
+      if (!state.user) return;
+      document.getElementById('account-dropdown-panel').classList.add('hidden');
+
+      const base = getTodayMidnight();
+      const d = (offset) => toYMD(addDays(base, offset));
+
+      const doneTodayMs = Date.now() - 65 * 60 * 1000;
+      const yest = addDays(base, -1);
+      yest.setHours(16, 40, 0, 0);
+
+      // 4 Active Tasks across all 4 Urgency Color Tiers (Red, Orange, Amber, Blue)
+      await createSharedDoc('tasks', {
+        title: '回覆遠景設計網站改版最終報價單',
+        deadline: d(-1),
+        notes: '確認首頁互動細節與年度維護合約條款，回覆遠景設計陳總監。',
+        completed: false,
+        completedAt: null,
+      });
+
+      const q4TaskId = await createSharedDoc('tasks', {
+        title: '提交 Q4 預算提案 — 星辰科技 NovaTech',
+        deadline: d(0),
+        notes: '下午 17:30 前寄出毛利試算表與資源配置方案給林經理審閱。',
+        completed: false,
+        completedAt: null,
+      });
+
+      await createSharedDoc('tasks', {
+        title: '準備星辰科技 NovaTech API 權限簡報',
+        deadline: d(2),
+        notes: '與 Grok Bot 自動排程流程對齊欄位格式與安全規則。',
+        completed: false,
+        completedAt: null,
+      });
+
+      await createSharedDoc('tasks', {
+        title: '完成遠景設計品牌視覺驗收清單',
+        deadline: d(5),
+        notes: '核對米黃色手帳主題色票與電腦／手機跨裝置字體清晰度。',
+        completed: false,
+        completedAt: null,
+      });
+
+      await createSharedDoc('tasks', {
+        title: '規劃下季度重點客戶續約拜訪行程',
+        deadline: d(12),
+        notes: '整理星辰科技與遠景設計年度合作回顧數據。',
+        completed: false,
+        completedAt: null,
+      });
+
+      // 2 Completed History Tasks
+      await createSharedDoc('tasks', {
+        title: '寄出星辰科技 NovaTech 保密協議 (NDA) 雙簽正本',
+        deadline: d(0),
+        notes: '林經理已回信確認收訖 PDF 簽署檔，已歸檔至合約庫。',
+        completed: true,
+        completedAt: doneTodayMs,
+      });
+
+      await createSharedDoc('tasks', {
+        title: '彙整 Q3 部門營運成本與專案工時報表',
+        deadline: d(-1),
+        notes: '已完成財務對帳並匯入 Q4 預算提案基準分析。',
+        completed: true,
+        completedAt: yest.getTime(),
+      });
+
+      // Shared Events + Linked Focus Time-Block
+      await createSharedDoc('events', {
+        title: '星辰科技 NovaTech 專案週會（林經理）',
+        date: d(0),
+        startTime: '10:00',
+        endTime: '11:00',
+        allDay: false,
+        isTimeBlock: false,
+        linkedTaskId: null,
+        notes: '討論 Q4 預算提案細節與第一階段交付時程。',
+      });
+
+      await createSharedDoc('events', {
+        title: '提交 Q4 預算提案 — 星辰科技 NovaTech',
+        date: d(0),
+        startTime: '14:00',
+        endTime: '15:00',
+        allDay: false,
+        isTimeBlock: true,
+        linkedTaskId: q4TaskId,
+        notes: '專注完成林經理重點關注的成本敏感度分析頁。',
+      });
+
+      await createSharedDoc('events', {
+        title: '遠景設計 UI 改版走查會議',
+        date: d(1),
+        startTime: '15:30',
+        endTime: '16:30',
+        allDay: false,
+        isTimeBlock: false,
+        linkedTaskId: null,
+        notes: '檢視 70/30 一頁過看板與拖拉排程體驗。',
+      });
+
+      // Shared Countdowns
+      await createSharedDoc('countdowns', {
+        title: '星辰科技 NovaTech 系統正式上線發佈',
+        targetDate: d(9),
+        targetTime: '10:00',
+        notes: '林經理與雙方專案團隊共同進行正式環境切換。',
+      });
+
+      await createSharedDoc('countdowns', {
+        title: '年度產品策略發佈會 Keynote',
+        targetDate: d(21),
+        targetTime: '14:30',
+        notes: '提前一週完成簡報彩排與邀請名單確認。',
+      });
+
+      bumpCompletedCountBadge();
+      showToast(t('toastSampleLoaded'), { duration: 4800 });
+    }
+
+    // =========================================================================
+    // J. TASK COMPLETION, RESTORE, CLEAR HISTORY & DRAG-AND-DROP TIME-BLOCKING
+    // =========================================================================
+    async function markTaskCompleted(task) {
+      if (!task) return;
+      await updateSharedDoc('tasks', task.id, {
+        completed: true,
+        completedAt: Date.now(),
+      });
+      bumpCompletedCountBadge();
+
+      showToast(t('toastTaskDone', task.title), {
+        duration: 6000,
+        actions: [
+          {
+            label: t('actionUndo'),
+            primary: true,
+            onClick: () => restoreTaskToPending(task, false),
+          },
+        ],
+      });
+    }
+
+    async function restoreTaskToPending(task, withToast = true) {
+      if (!task) return;
+      pulseItemBriefly(task.id);
+      await updateSharedDoc('tasks', task.id, {
+        completed: false,
+        completedAt: null,
+      });
+      if (withToast) {
+        showToast(t('toastTaskRestored', task.title), { duration: 3500 });
+      }
+    }
+
+    async function deleteTaskWithUndo(task) {
+      if (!task) return;
+      const backup = {
+        title: task.title,
+        deadline: task.deadline,
+        notes: task.notes || '',
+        completed: Boolean(task.completed),
+        completedAt: task.completedAt || null,
+      };
+      await deleteSharedDoc('tasks', task.id);
+      showToast(t('toastItemDeleted', task.title), {
+        duration: 6000,
+        actions: [
+          {
+            label: t('actionUndo'),
+            primary: true,
+            onClick: () => createSharedDoc('tasks', backup),
+          },
+        ],
+      });
+    }
+
+    async function confirmClearAllCompletedTasks() {
+      const completed = getCompletedTasks();
+      state.confirmClearHistory = false;
+      if (completed.length === 0) {
+        renderCompletedHistoryDrawer();
+        return;
+      }
+      const count = completed.length;
+      await Promise.all(completed.map((tk) => deleteSharedDoc('tasks', tk.id)));
+      showToast(t('toastHistoryCleared', count), { duration: 3800 });
+    }
+
+    function clearAllDragHighlights() {
+      document.querySelectorAll('.drop-cell-active').forEach((el) => el.classList.remove('drop-cell-active'));
+      document.querySelectorAll('.timeline-drop-ghost').forEach((el) => el.remove());
+    }
+
+    function findFirstConflictFreeSlot(ymd) {
+      const busyRanges = state.events
+        .filter((ev) => ev.date === ymd && !ev.allDay && ev.startTime && ev.endTime)
+        .map((ev) => ({
+          start: hhmmToMinutes(ev.startTime),
+          end: Math.max(hhmmToMinutes(ev.startTime) + 30, hhmmToMinutes(ev.endTime)),
+        }));
+
+      for (let startMin = 9 * 60; startMin <= 22 * 60; startMin += 30) {
+        const endMin = startMin + 60;
+        const hasConflict = busyRanges.some((b) => startMin < b.end && endMin > b.start);
+        if (!hasConflict) {
+          return { startTime: minutesToHHMM(startMin), endTime: minutesToHHMM(endMin) };
+        }
+      }
+      return null;
+    }
+
+    async function handleDropOntoMonthCell(ymd) {
+      const drag = state.dragPayload;
+      if (!drag) return;
+      clearAllDragHighlights();
+
+      if (drag.sourceType === 'task') {
+        const slot = findFirstConflictFreeSlot(ymd);
+        if (!slot) {
+          showToast(t('toastDayFull'), { duration: 4000 });
+          openItemModalForCreate({
+            type: 'event',
+            date: ymd,
+            startTime: '09:00',
+            endTime: '10:00',
+            prefillTitle: drag.raw.title,
+            prefillNotes: drag.raw.notes || '',
+          });
+          return;
+        }
+
+        const blockFields = {
+          title: drag.raw.title,
+          date: ymd,
+          startTime: slot.startTime,
+          endTime: slot.endTime,
+          allDay: false,
+          isTimeBlock: true,
+          linkedTaskId: drag.raw.id,
+          notes: drag.raw.notes || '',
+        };
+        const createdId = await createSharedDoc('events', blockFields);
+        if (!createdId) return;
+        pulseItemBriefly(createdId);
+
+        showToast(t('toastScheduled', blockFields.title, fmtShortMD(ymd), slot.startTime, slot.endTime), {
+          duration: 6000,
+          actions: [
+            {
+              label: t('actionEditTime'),
+              onClick: () => {
+                const found = state.events.find((x) => x.id === createdId) || { id: createdId, _col: 'events', ...blockFields };
+                openItemModalForEdit(found, 'events');
+              },
+            },
+            {
+              label: t('actionUndo'),
+              primary: true,
+              onClick: () => deleteSharedDoc('events', createdId),
+            },
+          ],
+        });
+      } else if (drag.sourceType === 'calendarItem') {
+        const ev = drag.raw;
+        if (ev.date === ymd) return;
+        const previousDate = ev.date;
+        await updateSharedDoc('events', ev.id, { date: ymd });
+        pulseItemBriefly(ev.id);
+
+        showToast(t('toastMoved', ev.title, fmtShortMD(ymd), ev.allDay ? t('allDayTag') : `${ev.startTime}–${ev.endTime}`), {
+          duration: 5500,
+          actions: [
+            {
+              label: t('actionUndo'),
+              primary: true,
+              onClick: () => updateSharedDoc('events', ev.id, { date: previousDate }),
+            },
+          ],
+        });
+      }
+    }
+
+    async function handleDropOntoTimelineSlot(ymd, snappedStartMinutes) {
+      const drag = state.dragPayload;
+      if (!drag) return;
+      clearAllDragHighlights();
+
+      const duration = Math.max(30, drag.durationMinutes || 60);
+      const clampedStart = Math.max(0, Math.min(24 * 60 - duration, snappedStartMinutes));
+      const startTime = minutesToHHMM(clampedStart);
+      const endTime = minutesToHHMM(Math.min(23 * 60 + 59, clampedStart + duration));
+
+      if (drag.sourceType === 'task') {
+        const blockFields = {
+          title: drag.raw.title,
+          date: ymd,
+          startTime,
+          endTime,
+          allDay: false,
+          isTimeBlock: true,
+          linkedTaskId: drag.raw.id,
+          notes: drag.raw.notes || '',
+        };
+        const createdId = await createSharedDoc('events', blockFields);
+        if (!createdId) return;
+        pulseItemBriefly(createdId);
+
+        showToast(t('toastScheduled', blockFields.title, fmtShortMD(ymd), startTime, endTime), {
+          duration: 6000,
+          actions: [
+            {
+              label: t('actionEditTime'),
+              onClick: () => {
+                const found = state.events.find((x) => x.id === createdId) || { id: createdId, _col: 'events', ...blockFields };
+                openItemModalForEdit(found, 'events');
+              },
+            },
+            {
+              label: t('actionUndo'),
+              primary: true,
+              onClick: () => deleteSharedDoc('events', createdId),
+            },
+          ],
+        });
+      } else if (drag.sourceType === 'calendarItem') {
+        const ev = drag.raw;
+        const prevSnapshot = {
+          date: ev.date,
+          allDay: Boolean(ev.allDay),
+          startTime: ev.startTime || '09:00',
+          endTime: ev.endTime || '10:00',
+        };
+        await updateSharedDoc('events', ev.id, {
+          date: ymd,
+          allDay: false,
+          startTime,
+          endTime,
+        });
+        pulseItemBriefly(ev.id);
+
+        showToast(t('toastMoved', ev.title, fmtShortMD(ymd), `${startTime}–${endTime}`), {
+          duration: 5500,
+          actions: [
+            {
+              label: t('actionUndo'),
+              primary: true,
+              onClick: () => updateSharedDoc('events', ev.id, prevSnapshot),
+            },
+          ],
+        });
+      }
+    }
+
+    function attachCalendarItemDraggable(el, ev) {
+      el.setAttribute('draggable', 'true');
+      el.addEventListener('dragstart', (e) => {
+        e.stopPropagation();
+        const dur = ev.allDay ? 60 : Math.max(30, hhmmToMinutes(ev.endTime) - hhmmToMinutes(ev.startTime));
+        state.dragPayload = {
+          sourceType: 'calendarItem',
+          id: ev.id,
+          title: ev.title,
+          durationMinutes: dur,
+          raw: ev,
+        };
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', ev.id);
+        requestAnimationFrame(() => el.classList.add('opacity-50'));
+      });
+      el.addEventListener('dragend', () => {
+        el.classList.remove('opacity-50');
+        state.dragPayload = null;
+        clearAllDragHighlights();
+      });
+    }
+
+    // =========================================================================
+    // K. RIGHT 30% TASKS PANEL & COLLAPSIBLE COMPLETED HISTORY DRAWER
+    // =========================================================================
+    function renderTasksSidePanel() {
+      const listEl = document.getElementById('pending-tasks-list');
+      const countBadge = document.getElementById('tasks-pending-badge');
+      const pending = getPendingTasks();
+
+      countBadge.textContent = String(pending.length);
+
+      if (pending.length === 0) {
+        listEl.innerHTML = `
+          <div class="h-full min-h-[200px] flex flex-col items-center justify-center text-center px-3 py-6">
+            <div class="w-11 h-11 rounded-2xl bg-planner-card border border-planner-border text-planner-faint flex items-center justify-center mb-2.5 shadow-2xs">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                <path d="M9 11l3 3L22 4"></path>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+              </svg>
+            </div>
+            <p class="text-xs sm:text-sm font-bold text-planner-ink">${esc(t('emptyTasksTitle'))}</p>
+            <p class="text-[11px] text-planner-muted mt-1 leading-relaxed">${esc(t('emptyTasksSub'))}</p>
+            <button
+              id="btn-empty-load-sample"
+              type="button"
+              class="mt-3.5 px-3.5 py-1.5 rounded-xl bg-planner-accent hover:bg-planner-accentHover text-[#FFFDF9] text-xs font-bold shadow-card transition-colors cursor-pointer"
+            >
+              ${esc(t('loadSampleBtn'))}
+            </button>
+          </div>
+        `;
+        const sampleBtn = document.getElementById('btn-empty-load-sample');
+        if (sampleBtn) sampleBtn.addEventListener('click', seedSharedSampleData);
+      } else {
+        const frag = document.createDocumentFragment();
+
+        pending.forEach((task) => {
+          const urg = getUrgencyMeta(task.deadline);
+          const linkedBlocks = getTaskLinkedTimeBlocks(task.id);
+          const isPulsing = state.pulseItemId === task.id;
+
+          const card = document.createElement('div');
+          card.setAttribute('draggable', 'true');
+          card.dataset.itemId = task.id;
+          card.dataset.itemKind = 'task';
+          card.className = `group bg-planner-card hover:bg-planner-panel border border-planner-border hover:border-planner-borderStrong rounded-xl p-2.5 transition-all cursor-grab active:cursor-grabbing shadow-card select-none ${
+            isPulsing ? 'pulse-caramel' : ''
+          }`;
+
+          const notesHtml = task.notes
+            ? `<p class="mt-1 text-[11px] text-planner-muted line-clamp-2 leading-snug break-words">${esc(task.notes)}</p>`
+            : '';
+
+          const linkedChipsHtml = linkedBlocks.length
+            ? `<div class="mt-2 flex flex-wrap gap-1">
+                ${linkedBlocks
+                  .map(
+                    (blk) => `
+                    <button
+                      type="button"
+                      data-jump-date="${esc(blk.date)}"
+                      data-jump-id="${esc(blk.id)}"
+                      class="task-scheduled-chip inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#E6EFE8] hover:bg-[#D5E6D9] text-[#2D4A36] border border-[#BFD4C4] border-l-[3px] border-l-[#B87A4B] text-[10px] font-bold transition-colors cursor-pointer"
+                    >
+                      ${TARGET_ICON_SVG}
+                      <span class="tabular-nums">${esc(fmtShortMD(blk.date))} ${esc(blk.startTime)}</span>
+                    </button>`
+                  )
+                  .join('')}
+              </div>`
+            : '';
+
+          card.innerHTML = `
+            <div class="flex items-start gap-2.5">
+              <button
+                type="button"
+                class="task-check-btn mt-0.5 w-4 h-4 rounded border-2 border-planner-borderStrong hover:border-planner-accent hover:bg-planner-accentSoft flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                aria-label="Complete task"
+              >
+                <svg class="w-2.5 h-2.5 text-planner-accent opacity-0 group-hover:opacity-75 transition-opacity" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </button>
+
+              <div class="min-w-0 flex-1">
+                <div class="flex items-start justify-between gap-1.5">
+                  <h3 class="text-xs sm:text-[13px] font-bold text-planner-ink leading-snug break-words">${esc(task.title)}</h3>
+                  <span class="text-planner-faint opacity-45 group-hover:opacity-90 shrink-0 text-xs leading-none pt-0.5" title="${esc(t('dragLeftHint'))}">⋮⋮</span>
+                </div>
+
+                ${notesHtml}
+
+                <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${urg.pillCls}">
+                    <span class="w-1.5 h-1.5 rounded-full ${urg.dotCls}"></span>
+                    <span>${esc(urg.label)}</span>
+                  </span>
+                  <span class="text-[11px] font-semibold text-planner-muted tabular-nums">
+                    Deadline · ${esc(fmtShortMD(task.deadline))}
+                  </span>
+                </div>
+
+                ${linkedChipsHtml}
+              </div>
+            </div>
+          `;
+
+          card.querySelector('.task-check-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            markTaskCompleted(task);
+          });
+
+          card.querySelectorAll('.task-scheduled-chip').forEach((chip) => {
+            chip.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const jDate = chip.dataset.jumpDate;
+              const jId = chip.dataset.jumpId;
+              if (jDate) state.cursorDate = parseYMD(jDate);
+              pulseItemBriefly(jId);
+              renderAll();
+            });
+          });
+
+          card.addEventListener('click', () => openItemModalForEdit(task, 'tasks'));
+
+          card.addEventListener('dragstart', (e) => {
+            state.dragPayload = {
+              sourceType: 'task',
+              id: task.id,
+              title: task.title,
+              durationMinutes: 60,
+              raw: task,
+            };
+            e.dataTransfer.effectAllowed = 'copyMove';
+            e.dataTransfer.setData('text/plain', task.id);
+            requestAnimationFrame(() => card.classList.add('opacity-50'));
+          });
+
+          card.addEventListener('dragend', () => {
+            card.classList.remove('opacity-50');
+            state.dragPayload = null;
+            clearAllDragHighlights();
+          });
+
+          frag.appendChild(card);
+        });
+
+        listEl.innerHTML = '';
+        listEl.appendChild(frag);
+      }
+
+      renderCompletedHistoryDrawer();
+    }
+
+    function renderCompletedHistoryDrawer() {
+      const completed = getCompletedTasks();
+      const count = completed.length;
+
+      const drawer = document.getElementById('completed-drawer');
+      const toggleBtn = document.getElementById('btn-toggle-completed-drawer');
+      const toggleText = document.getElementById('completed-toggle-text');
+      const countPill = document.getElementById('completed-count-pill');
+      const chevron = document.getElementById('completed-chevron-icon');
+      const drawerHeading = document.getElementById('completed-drawer-heading');
+      const step1 = document.getElementById('clear-history-step1');
+      const step2 = document.getElementById('clear-history-step2');
+      const historyList = document.getElementById('completed-tasks-list');
+
+      toggleBtn.setAttribute('aria-expanded', state.completedDrawerOpen ? 'true' : 'false');
+      toggleText.textContent = state.completedDrawerOpen ? t('hideCompletedBar', count) : t('showCompletedBar', count);
+      countPill.textContent = String(count);
+      chevron.classList.toggle('rotate-180', state.completedDrawerOpen);
+
+      if (!state.completedDrawerOpen) {
+        drawer.classList.add('hidden');
+        drawer.classList.remove('flex');
+        state.confirmClearHistory = false;
+        return;
+      }
+
+      drawer.classList.remove('hidden');
+      drawer.classList.add('flex');
+      drawerHeading.textContent = t('completedDrawerHeading', count);
+
+      document.getElementById('btn-clear-history-ask').textContent = t('clearAllAsk');
+      document.getElementById('clear-history-prompt').textContent = t('clearAllPrompt');
+      document.getElementById('btn-clear-history-yes').textContent = t('confirmClearBtn');
+      document.getElementById('btn-clear-history-no').textContent = t('confirmNo');
+
+      if (count === 0) {
+        state.confirmClearHistory = false;
+        step1.classList.add('hidden');
+        step2.classList.add('hidden');
+        step2.classList.remove('flex');
+        historyList.innerHTML = `
+          <div class="py-5 px-3 text-center text-[11px] font-medium text-planner-muted leading-relaxed">
+            ${esc(t('emptyCompletedMsg'))}
+          </div>
+        `;
+        return;
+      }
+
+      step1.classList.toggle('hidden', state.confirmClearHistory);
+      step2.classList.toggle('hidden', !state.confirmClearHistory);
+      step2.classList.toggle('flex', state.confirmClearHistory);
+
+      const frag = document.createDocumentFragment();
+      completed.forEach((task) => {
+        const isPulsing = state.pulseItemId === task.id;
+        const doneAtText = formatEpochTimestamp(task.completedAt);
+        const origDueText = task.deadline ? t('origDeadline', fmtShortMD(task.deadline)) : '';
+
+        const row = document.createElement('div');
+        row.dataset.itemId = task.id;
+        row.className = `group rounded-xl bg-[#F3EDE2] hover:bg-[#EAE2D4] border border-planner-border px-2.5 py-2 transition-all cursor-pointer ${
+          isPulsing ? 'pulse-caramel' : ''
+        }`;
+
+        row.innerHTML = `
+          <div class="flex items-start gap-2">
+            <button
+              type="button"
+              class="comp-chk-restore mt-0.5 w-4 h-4 rounded bg-[#8A7E72] hover:bg-planner-accent text-[#FFFDF9] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+              title="${esc(t('restoreBtn'))}"
+              aria-label="Restore task"
+            >
+              <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </button>
+
+            <div class="min-w-0 flex-1">
+              <div class="flex items-start justify-between gap-1.5">
+                <h4 class="text-xs font-semibold text-planner-muted line-through leading-snug break-words">${esc(task.title)}</h4>
+
+                <div class="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    class="comp-btn-restore inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-planner-card hover:bg-planner-accentSoft border border-planner-border text-[10px] font-bold text-planner-ink hover:text-planner-accent transition-colors cursor-pointer"
+                  >
+                    <span>↺</span>
+                    <span>${esc(t('restoreBtn'))}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="comp-btn-delete p-1 rounded-md text-planner-faint hover:text-[#B42318] hover:bg-[#FDECEC] transition-colors cursor-pointer"
+                    title="${esc(t('deletePermTip'))}"
+                    aria-label="Delete completed task"
+                  >
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                      <polyline points="3 6 5 6 21 6"></polyline>
+                      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                      <path d="M10 11v6"></path>
+                      <path d="M14 11v6"></path>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              ${
+                task.notes
+                  ? `<p class="mt-0.5 text-[11px] text-[#8A7E72] line-clamp-1 leading-snug break-words">${esc(task.notes)}</p>`
+                  : ''
+              }
+
+              <div class="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-medium text-planner-muted">
+                <span class="px-1.5 py-0.5 rounded bg-[#E5DDD0] text-[#5C5147] font-semibold tabular-nums">${esc(doneAtText)}</span>
+                ${origDueText ? `<span class="tabular-nums">${esc(origDueText)}</span>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+
+        row.querySelector('.comp-chk-restore').addEventListener('click', (e) => {
+          e.stopPropagation();
+          restoreTaskToPending(task, true);
+        });
+        row.querySelector('.comp-btn-restore').addEventListener('click', (e) => {
+          e.stopPropagation();
+          restoreTaskToPending(task, true);
+        });
+        row.querySelector('.comp-btn-delete').addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteTaskWithUndo(task);
+        });
+        row.addEventListener('click', () => openItemModalForEdit(task, 'tasks'));
+
+        frag.appendChild(row);
+      });
+
+      historyList.innerHTML = '';
+      historyList.appendChild(frag);
+    }
+
+    // =========================================================================
+    // L. LEFT 70% CALENDAR RENDERING (MONTH / WEEK / DAY + LIVE 30-MIN GHOST)
+    // =========================================================================
+    function renderCalendarSidePanel() {
+      document.querySelectorAll('.cal-view-btn').forEach((btn) => {
+        const isActive = btn.dataset.calview === state.calView;
+        btn.className = isActive
+          ? 'cal-view-btn px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer bg-planner-card text-planner-ink shadow-2xs'
+          : 'cal-view-btn px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer text-planner-muted hover:text-planner-ink';
+      });
+
+      const cur = state.cursorDate;
+      const headingEl = document.getElementById('cal-period-heading');
+      if (state.calView === 'month') {
+        headingEl.textContent =
+          state.lang === 'en'
+            ? `${I18N.en.months[cur.getMonth()]} ${cur.getFullYear()}`
+            : `${cur.getFullYear()}年 ${I18N.zh.months[cur.getMonth()]}`;
+      } else if (state.calView === 'week') {
+        const weekStart = addDays(cur, -cur.getDay());
+        const weekEnd = addDays(weekStart, 6);
+        headingEl.textContent = `${fmtShortMD(toYMD(weekStart))} – ${fmtShortMD(toYMD(weekEnd))} (${cur.getFullYear()})`;
+      } else {
+        headingEl.textContent = fmtReadableDate(toYMD(cur));
+      }
+
+      if (state.calView === 'month') {
+        state.timelineInitializedScroll = false;
+        renderMonthCalendar();
+      } else if (state.calView === 'week') {
+        renderTimelineCalendar(7);
+      } else {
+        renderTimelineCalendar(1);
+      }
+    }
+
+    function buildDeadlineCalendarPill(task) {
+      const urg = getUrgencyMeta(task.deadline);
+      const isPulsing = state.pulseItemId === task.id;
+
+      const pill = document.createElement('div');
+      pill.dataset.itemId = task.id;
+      pill.className = `w-full px-1.5 py-0.5 rounded-md text-[10.5px] font-bold flex items-center gap-1 min-w-0 transition-colors cursor-pointer ${urg.calCls} ${
+        isPulsing ? 'pulse-caramel' : ''
+      }`;
+
+      const chk = document.createElement('button');
+      chk.type = 'button';
+      chk.className = 'w-3 h-3 rounded-[3px] border border-current flex items-center justify-center shrink-0 hover:opacity-75 cursor-pointer';
+      chk.innerHTML = `<svg class="w-2 h-2 opacity-65" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+      chk.addEventListener('click', (e) => {
+        e.stopPropagation();
+        markTaskCompleted(task);
+      });
+
+      const titleSpan = document.createElement('span');
+      titleSpan.className = 'truncate flex-1';
+      titleSpan.textContent = task.title;
+
+      pill.appendChild(chk);
+      pill.appendChild(titleSpan);
+      pill.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openItemModalForEdit(task, 'tasks');
+      });
+      return pill;
+    }
+
+    /** 1. MONTH VIEW */
+    function renderMonthCalendar() {
+      const viewport = document.getElementById('calendar-viewport');
+      const year = state.cursorDate.getFullYear();
+      const month = state.cursorDate.getMonth();
+      const firstOfMonth = new Date(year, month, 1);
+      const gridStart = addDays(firstOfMonth, -firstOfMonth.getDay());
+      const todayStr = toYMD(getTodayMidnight());
+
+      const schedules = state.events;
+      const pendingTasks = getPendingTasks();
+
+      const wrap = document.createElement('div');
+      wrap.className = 'flex-1 min-h-0 flex flex-col';
+
+      const headerGrid = document.createElement('div');
+      headerGrid.className = 'grid grid-cols-7 bg-planner-panel border-b border-planner-border shrink-0';
+      t('weekdays').forEach((wd, idx) => {
+        const cell = document.createElement('div');
+        const tone = idx === 0 || idx === 6 ? 'text-planner-accent' : 'text-planner-muted';
+        cell.className = `py-1.5 text-center text-[11px] font-bold ${tone}`;
+        cell.textContent = wd;
+        headerGrid.appendChild(cell);
+      });
+      wrap.appendChild(headerGrid);
+
+      const bodyGrid = document.createElement('div');
+      bodyGrid.className = 'flex-1 min-h-0 grid grid-cols-7 grid-rows-6 divide-x divide-y divide-planner-border/80 overflow-y-auto';
+
+      for (let i = 0; i < 42; i++) {
+        const dObj = addDays(gridStart, i);
+        const ymd = toYMD(dObj);
+        const inCurrentMonth = dObj.getMonth() === month;
+        const isToday = ymd === todayStr;
+
+        const cell = document.createElement('div');
+        cell.dataset.date = ymd;
+        cell.className = `min-h-[84px] p-1.5 flex flex-col gap-1 transition-colors cursor-pointer ${
+          inCurrentMonth
+            ? 'bg-planner-card hover:bg-planner-panel/75'
+            : 'bg-[#F6EFE4]/75 text-planner-faint hover:bg-planner-header/55'
+        }`;
+
+        const topRow = document.createElement('div');
+        topRow.className = 'flex items-center justify-between';
+        const numBadge = document.createElement('span');
+        if (isToday) {
+          numBadge.className = 'w-5 h-5 rounded-full bg-planner-accent text-[#FFFDF9] text-[11px] font-extrabold flex items-center justify-center tabular-nums';
+        } else {
+          numBadge.className = `text-xs font-bold px-1 tabular-nums ${inCurrentMonth ? 'text-planner-ink' : 'text-planner-faint'}`;
+        }
+        numBadge.textContent = String(dObj.getDate());
+        topRow.appendChild(numBadge);
+        cell.appendChild(topRow);
+
+        const itemsBox = document.createElement('div');
+        itemsBox.className = 'flex-1 space-y-1 overflow-hidden';
+
+        const dayDeadlines = pendingTasks.filter((tk) => tk.deadline === ymd);
+        const daySchedules = schedules
+          .filter((ev) => ev.date === ymd)
+          .slice()
+          .sort((a, b) => {
+            if (Boolean(a.allDay) !== Boolean(b.allDay)) return a.allDay ? -1 : 1;
+            return (a.startTime || '').localeCompare(b.startTime || '');
+          });
+
+        const combined = [
+          ...dayDeadlines.map((tk) => ({ kind: 'deadline', data: tk })),
+          ...daySchedules.map((ev) => ({ kind: 'schedule', data: ev })),
+        ];
+
+        const MAX_VISIBLE = 3;
+        combined.slice(0, MAX_VISIBLE).forEach((entry) => {
+          if (entry.kind === 'deadline') {
+            itemsBox.appendChild(buildDeadlineCalendarPill(entry.data));
+          } else {
+            const ev = entry.data;
+            const isTB = Boolean(ev.isTimeBlock);
+            const isPulsing = state.pulseItemId === ev.id;
+
+            const pill = document.createElement('div');
+            pill.dataset.itemId = ev.id;
+            pill.className = isTB
+              ? `w-full px-1.5 py-0.5 rounded-md bg-[#E6EFE8] hover:bg-[#D7E6DA] text-[#2D4A36] border border-[#BFD4C4] border-l-[3px] border-l-[#B87A4B] text-[10.5px] font-semibold flex items-center gap-1 truncate transition-colors cursor-pointer ${
+                  isPulsing ? 'pulse-caramel' : ''
+                }`
+              : `w-full px-1.5 py-0.5 rounded-md bg-[#E8EEF2] hover:bg-[#DAE4EC] text-[#2B4252] border border-[#CBD7E1] border-l-[3px] border-l-[#4A6B82] text-[10.5px] font-semibold flex items-center gap-1 truncate transition-colors cursor-pointer ${
+                  isPulsing ? 'pulse-caramel' : ''
+                }`;
+
+            const timePrefix = ev.allDay ? '' : `<span class="opacity-80 tabular-nums shrink-0">${esc(ev.startTime)}</span>`;
+            pill.innerHTML = `${isTB ? TARGET_ICON_SVG : ''}${timePrefix}<span class="truncate">${esc(ev.title)}</span>`;
+
+            pill.addEventListener('click', (e) => {
+              e.stopPropagation();
+              openItemModalForEdit(ev, 'events');
+            });
+            attachCalendarItemDraggable(pill, ev);
+            itemsBox.appendChild(pill);
+          }
+        });
+
+        if (combined.length > MAX_VISIBLE) {
+          const moreBtn = document.createElement('button');
+          moreBtn.type = 'button';
+          moreBtn.className = 'w-full text-left px-1 text-[10px] font-extrabold text-planner-accent hover:underline cursor-pointer';
+          moreBtn.textContent = t('moreItems', combined.length - MAX_VISIBLE);
+          moreBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.cursorDate = parseYMD(ymd);
+            state.calView = 'day';
+            renderCalendarSidePanel();
+          });
+          itemsBox.appendChild(moreBtn);
+        }
+
+        cell.appendChild(itemsBox);
+
+        cell.addEventListener('click', () => {
+          openItemModalForCreate({ type: 'event', date: ymd });
+        });
+
+        cell.addEventListener('dragover', (e) => {
+          if (!state.dragPayload) return;
+          e.preventDefault();
+          cell.classList.add('drop-cell-active');
+        });
+        cell.addEventListener('dragleave', (e) => {
+          if (!cell.contains(e.relatedTarget)) {
+            cell.classList.remove('drop-cell-active');
+          }
+        });
+        cell.addEventListener('drop', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          handleDropOntoMonthCell(ymd);
+        });
+
+        bodyGrid.appendChild(cell);
+      }
+
+      wrap.appendChild(bodyGrid);
+      viewport.innerHTML = '';
+      viewport.appendChild(wrap);
+    }
+
+    function computeOverlapLayout(timedEvents) {
+      const sorted = timedEvents
+        .map((ev) => {
+          const start = hhmmToMinutes(ev.startTime);
+          const end = Math.max(start + 30, hhmmToMinutes(ev.endTime));
+          return { ev, start, end };
+        })
+        .sort((a, b) => (a.start !== b.start ? a.start - b.start : b.end - a.end));
+
+      const groups = [];
+      let currentGroup = [];
+      let groupMaxEnd = -1;
+
+      sorted.forEach((node) => {
+        if (currentGroup.length === 0 || node.start < groupMaxEnd) {
+          currentGroup.push(node);
+          groupMaxEnd = Math.max(groupMaxEnd, node.end);
+        } else {
+          groups.push(currentGroup);
+          currentGroup = [node];
+          groupMaxEnd = node.end;
+        }
+      });
+      if (currentGroup.length > 0) groups.push(currentGroup);
+
+      const positioned = [];
+      groups.forEach((group) => {
+        const laneEnds = [];
+        group.forEach((node) => {
+          let assignedLane = laneEnds.findIndex((endMin) => endMin <= node.start);
+          if (assignedLane === -1) {
+            assignedLane = laneEnds.length;
+            laneEnds.push(node.end);
+          } else {
+            laneEnds[assignedLane] = node.end;
+          }
+          node.lane = assignedLane;
+        });
+        const totalLanes = Math.max(1, laneEnds.length);
+        group.forEach((node) => {
+          positioned.push({ ...node, totalLanes });
+        });
+      });
+
+      return positioned;
+    }
+
+    /** 2. WEEK (7 cols) & DAY (1 col) TIMELINE VIEW */
+    function renderTimelineCalendar(dayCount) {
+      const viewport = document.getElementById('calendar-viewport');
+      const existingScroller = document.getElementById('cal-timeline-scroller');
+      const prevScrollTop = existingScroller ? existingScroller.scrollTop : null;
+
+      const startDay =
+        dayCount === 7 ? addDays(state.cursorDate, -state.cursorDate.getDay()) : new Date(state.cursorDate);
+      const days = Array.from({ length: dayCount }, (_, idx) => addDays(startDay, idx));
+      const todayStr = toYMD(getTodayMidnight());
+
+      const schedules = state.events;
+      const pendingTasks = getPendingTasks();
+
+      const outer = document.createElement('div');
+      outer.className = 'flex-1 min-h-0 flex flex-col overflow-hidden';
+
+      const colTemplateStyle = `grid-template-columns: 54px repeat(${dayCount}, minmax(0, 1fr));`;
+
+      // A) Sticky Day Headers
+      const topHeaders = document.createElement('div');
+      topHeaders.style.cssText = colTemplateStyle;
+      topHeaders.className = 'grid bg-planner-panel border-b border-planner-border shrink-0';
+
+      const cornerCell = document.createElement('div');
+      cornerCell.className = 'border-r border-planner-border py-2 text-center text-[10px] font-bold text-planner-faint flex items-center justify-center';
+      cornerCell.textContent = 'GMT+8';
+      topHeaders.appendChild(cornerCell);
+
+      days.forEach((dObj) => {
+        const ymd = toYMD(dObj);
+        const isToday = ymd === todayStr;
+        const headCell = document.createElement('button');
+        headCell.type = 'button';
+        headCell.className = `py-2 px-1 border-r last:border-r-0 border-planner-border/80 flex flex-col items-center justify-center hover:bg-planner-header/50 transition-colors cursor-pointer ${
+          isToday ? 'bg-planner-accentSoft/45' : ''
+        }`;
+        headCell.innerHTML = `
+          <span class="text-[10px] font-bold ${isToday ? 'text-planner-accent' : 'text-planner-muted'}">${esc(t('weekdays')[dObj.getDay()])}</span>
+          <span class="mt-0.5 w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center tabular-nums ${
+            isToday ? 'bg-planner-accent text-[#FFFDF9]' : 'text-planner-ink'
+          }">${dObj.getDate()}</span>
+        `;
+        headCell.addEventListener('click', () => {
+          state.cursorDate = parseYMD(ymd);
+          if (dayCount === 7) {
+            state.calView = 'day';
+            renderCalendarSidePanel();
+          }
+        });
+        topHeaders.appendChild(headCell);
+      });
+      outer.appendChild(topHeaders);
+
+      // B) Dedicated "截止任務 / 全天" Row
+      const allDayRow = document.createElement('div');
+      allDayRow.style.cssText = colTemplateStyle;
+      allDayRow.className = 'grid bg-planner-panel/80 border-b border-planner-border shrink-0 max-h-[112px] overflow-y-auto';
+
+      const allDayLabel = document.createElement('div');
+      allDayLabel.className = 'border-r border-planner-border px-1.5 py-2 text-[10px] font-bold text-planner-muted leading-tight flex items-center justify-center text-center';
+      allDayLabel.textContent = t('deadlinesAllDay');
+      allDayRow.appendChild(allDayLabel);
+
+      days.forEach((dObj) => {
+        const ymd = toYMD(dObj);
+        const dayTasks = pendingTasks.filter((tk) => tk.deadline === ymd);
+        const dayAllDayEvents = schedules.filter((ev) => ev.date === ymd && Boolean(ev.allDay));
+
+        const slotCell = document.createElement('div');
+        slotCell.className = 'p-1.5 border-r last:border-r-0 border-planner-border/80 space-y-1 min-h-[38px]';
+
+        if (dayCount === 1 && dayTasks.length === 0 && dayAllDayEvents.length === 0) {
+          slotCell.innerHTML = `<div class="text-[11px] text-planner-faint py-0.5 px-1">${esc(t('emptyTimelineHint'))}</div>`;
+        } else {
+          dayTasks.forEach((tk) => slotCell.appendChild(buildDeadlineCalendarPill(tk)));
+          dayAllDayEvents.forEach((ev) => {
+            const isPulsing = state.pulseItemId === ev.id;
+            const pill = document.createElement('div');
+            pill.dataset.itemId = ev.id;
+            pill.className = `w-full px-2 py-0.5 rounded-md bg-[#E8EEF2] hover:bg-[#DAE4EC] text-[#2B4252] border border-[#CBD7E1] border-l-[3px] border-l-[#4A6B82] text-[10.5px] font-bold truncate cursor-pointer ${
+              isPulsing ? 'pulse-caramel' : ''
+            }`;
+            pill.textContent = `${t('allDayTag')} · ${ev.title}`;
+            pill.addEventListener('click', (e) => {
+              e.stopPropagation();
+              openItemModalForEdit(ev, 'events');
+            });
+            attachCalendarItemDraggable(pill, ev);
+            slotCell.appendChild(pill);
+          });
+        }
+
+        allDayRow.appendChild(slotCell);
+      });
+      outer.appendChild(allDayRow);
+
+      // C) Scrollable 24-Hour Timeline
+      const scroller = document.createElement('div');
+      scroller.id = 'cal-timeline-scroller';
+      scroller.className = 'flex-1 min-h-0 overflow-y-auto relative bg-planner-card';
+
+      const gridHeight = 24 * HOUR_HEIGHT;
+      const gridBody = document.createElement('div');
+      gridBody.style.cssText = `${colTemplateStyle} height: ${gridHeight}px;`;
+      gridBody.className = 'grid relative';
+
+      const gutter = document.createElement('div');
+      gutter.className = 'relative border-r border-planner-border bg-planner-panel/60 select-none';
+      for (let h = 0; h < 24; h++) {
+        const lbl = document.createElement('div');
+        lbl.style.top = `${h * HOUR_HEIGHT - 7}px`;
+        lbl.className = 'absolute inset-x-0 pr-1.5 text-right text-[10px] font-semibold text-planner-muted tabular-nums';
+        lbl.textContent = h === 0 ? '' : `${String(h).padStart(2, '0')}:00`;
+        gutter.appendChild(lbl);
+      }
+      gridBody.appendChild(gutter);
+
+      const now = new Date();
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+      days.forEach((dObj) => {
+        const ymd = toYMD(dObj);
+        const isToday = ymd === todayStr;
+
+        const col = document.createElement('div');
+        col.dataset.date = ymd;
+        col.className = `relative border-r last:border-r-0 border-planner-border/80 ${
+          isToday ? 'bg-[#FFFDF9]' : 'bg-planner-card'
+        }`;
+
+        for (let h = 0; h < 24; h++) {
+          const hourLine = document.createElement('div');
+          hourLine.style.top = `${h * HOUR_HEIGHT}px`;
+          hourLine.className = 'pointer-events-none absolute inset-x-0 border-t border-planner-border/70';
+          col.appendChild(hourLine);
+
+          const halfLine = document.createElement('div');
+          halfLine.style.top = `${h * HOUR_HEIGHT + HOUR_HEIGHT / 2}px`;
+          halfLine.className = 'pointer-events-none absolute inset-x-0 border-t border-dashed border-planner-border/40';
+          col.appendChild(halfLine);
+        }
+
+        if (isToday) {
+          const nowTop = (nowMinutes / 60) * HOUR_HEIGHT;
+          const nowLine = document.createElement('div');
+          nowLine.style.top = `${nowTop}px`;
+          nowLine.className = 'pointer-events-none absolute inset-x-0 z-20 flex items-center';
+          nowLine.innerHTML = `
+            <span class="w-2 h-2 rounded-full bg-[#B42318] -ml-1"></span>
+            <span class="h-[1.5px] flex-1 bg-[#B42318]/80"></span>
+          `;
+          col.appendChild(nowLine);
+        }
+
+        const dayTimed = schedules.filter((ev) => ev.date === ymd && !ev.allDay);
+        const laidOut = computeOverlapLayout(dayTimed);
+
+        laidOut.forEach(({ ev, start, end, lane, totalLanes }) => {
+          const topPx = (start / 60) * HOUR_HEIGHT;
+          const heightPx = Math.max(24, ((end - start) / 60) * HOUR_HEIGHT - 2);
+          const widthPct = 100 / totalLanes;
+          const leftPct = lane * widthPct;
+          const isTB = Boolean(ev.isTimeBlock);
+          const isPulsing = state.pulseItemId === ev.id;
+
+          const block = document.createElement('div');
+          block.dataset.itemId = ev.id;
+          block.style.cssText = `top: ${topPx}px; height: ${heightPx}px; left: calc(${leftPct}% + 2px); width: calc(${widthPct}% - 4px);`;
+          block.className = isTB
+            ? `absolute z-10 rounded-lg px-2 py-1 bg-[#E6EFE8] hover:bg-[#D7E6DA] text-[#2D4A36] border border-[#BFD4C4] border-l-[3.5px] border-l-[#B87A4B] shadow-2xs overflow-hidden cursor-pointer transition-colors select-none ${
+                isPulsing ? 'pulse-caramel' : ''
+              }`
+            : `absolute z-10 rounded-lg px-2 py-1 bg-[#E8EEF2] hover:bg-[#DAE4EC] text-[#2B4252] border border-[#CBD7E1] border-l-[3.5px] border-l-[#4A6B82] shadow-2xs overflow-hidden cursor-pointer transition-colors select-none ${
+                isPulsing ? 'pulse-caramel' : ''
+              }`;
+
+          block.innerHTML = `
+            <div class="flex items-center gap-1 text-[11px] font-bold leading-tight truncate">
+              ${isTB ? TARGET_ICON_SVG : ''}
+              <span class="truncate">${esc(ev.title)}</span>
+            </div>
+            <div class="text-[10px] font-semibold opacity-80 tabular-nums truncate">
+              ${esc(ev.startTime)} – ${esc(ev.endTime)}
+            </div>
+            ${
+              heightPx >= 54 && ev.notes
+                ? `<div class="mt-0.5 text-[10px] opacity-75 line-clamp-1 break-words">${esc(ev.notes)}</div>`
+                : ''
+            }
+          `;
+
+          block.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openItemModalForEdit(ev, 'events');
+          });
+          attachCalendarItemDraggable(block, ev);
+          col.appendChild(block);
+        });
+
+        col.addEventListener('click', (e) => {
+          const rect = col.getBoundingClientRect();
+          const relY = Math.max(0, e.clientY - rect.top);
+          const rawMinutes = (relY / HOUR_HEIGHT) * 60;
+          const snappedStart = Math.max(0, Math.min(23 * 60, Math.floor(rawMinutes / 30) * 30));
+          const snappedEnd = Math.min(23 * 60 + 59, snappedStart + 60);
+          openItemModalForCreate({
+            type: 'event',
+            date: ymd,
+            startTime: minutesToHHMM(snappedStart),
+            endTime: minutesToHHMM(snappedEnd),
+          });
+        });
+
+        col.addEventListener('dragover', (e) => {
+          if (!state.dragPayload) return;
+          e.preventDefault();
+
+          const rect = col.getBoundingClientRect();
+          const relY = Math.max(0, e.clientY - rect.top);
+          const dur = Math.max(30, state.dragPayload.durationMinutes || 60);
+          const snappedStart = Math.max(0, Math.min(24 * 60 - dur, Math.floor(((relY / HOUR_HEIGHT) * 60) / 30) * 30));
+          const snappedEnd = Math.min(23 * 60 + 59, snappedStart + dur);
+
+          document.querySelectorAll('.timeline-drop-ghost').forEach((g) => {
+            if (g.parentElement !== col) g.remove();
+          });
+
+          let ghost = col.querySelector('.timeline-drop-ghost');
+          if (!ghost) {
+            ghost = document.createElement('div');
+            ghost.className =
+              'timeline-drop-ghost pointer-events-none absolute inset-x-1 z-30 rounded-lg bg-[#E6EFE8]/90 border-2 border-dashed border-[#B87A4B] px-2 py-1 text-[#2D4A36] shadow-card overflow-hidden';
+            col.appendChild(ghost);
+          }
+
+          ghost.style.top = `${(snappedStart / 60) * HOUR_HEIGHT}px`;
+          ghost.style.height = `${Math.max(26, (dur / 60) * HOUR_HEIGHT - 2)}px`;
+          ghost.innerHTML = `
+            <div class="flex items-center gap-1 text-[10.5px] font-extrabold tabular-nums truncate">
+              ${TARGET_ICON_SVG}
+              <span>${minutesToHHMM(snappedStart)} – ${minutesToHHMM(snappedEnd)}</span>
+            </div>
+            <div class="text-[10px] font-semibold truncate">${esc(state.dragPayload.title)}</div>
+          `;
+        });
+
+        col.addEventListener('dragleave', (e) => {
+          if (!col.contains(e.relatedTarget)) {
+            col.querySelectorAll('.timeline-drop-ghost').forEach((g) => g.remove());
+          }
+        });
+
+        col.addEventListener('drop', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const rect = col.getBoundingClientRect();
+          const relY = Math.max(0, e.clientY - rect.top);
+          const dur = Math.max(30, state.dragPayload?.durationMinutes || 60);
+          const snappedStart = Math.max(0, Math.min(24 * 60 - dur, Math.floor(((relY / HOUR_HEIGHT) * 60) / 30) * 30));
+          handleDropOntoTimelineSlot(ymd, snappedStart);
+        });
+
+        gridBody.appendChild(col);
+      });
+
+      scroller.appendChild(gridBody);
+      outer.appendChild(scroller);
+
+      viewport.innerHTML = '';
+      viewport.appendChild(outer);
+
+      if (prevScrollTop !== null && state.timelineInitializedScroll) {
+        scroller.scrollTop = prevScrollTop;
+      } else {
+        scroller.scrollTop = 8 * HOUR_HEIGHT - 12;
+        state.timelineInitializedScroll = true;
+      }
+    }
+
+    // =========================================================================
+    // M. COUNTDOWN DASHBOARD & REAL-TIME TICKER (DD : HH : MM : SS)
+    // =========================================================================
+    function buildUnifiedCountdownEntries() {
+      const customList = state.countdowns.map((cd) => {
+        const hhmm = cd.targetTime && cd.targetTime.includes(':') ? cd.targetTime : '00:00';
+        const [y, m, d] = (cd.targetDate || toYMD(getTodayMidnight())).split('-').map(Number);
+        const [hh, mm] = hhmm.split(':').map(Number);
+        const targetMs = new Date(y, m - 1, d, hh || 0, mm || 0, 0).getTime();
+        return {
+          id: cd.id,
+          sourceKind: 'custom',
+          colName: 'countdowns',
+          title: cd.title,
+          dateYMD: cd.targetDate,
+          timeHHMM: cd.targetTime || '',
+          notes: cd.notes || '',
+          targetMs,
+          raw: cd,
+        };
+      });
+
+      const taskDeadlineList = getPendingTasks().map((tk) => {
+        const [y, m, d] = (tk.deadline || toYMD(getTodayMidnight())).split('-').map(Number);
+        const targetMs = new Date(y, m - 1, d, 23, 59, 59).getTime();
+        return {
+          id: tk.id,
+          sourceKind: 'task',
+          colName: 'tasks',
+          title: tk.title,
+          dateYMD: tk.deadline,
+          timeHHMM: '23:59',
+          notes: tk.notes || '',
+          targetMs,
+          raw: tk,
+        };
+      });
+
+      return [...customList, ...taskDeadlineList].sort((a, b) => a.targetMs - b.targetMs);
+    }
+
+    function updateCountdownHeroClock() {
+      const allEntries = buildUnifiedCountdownEntries();
+      const nowMs = Date.now();
+      const upcoming = allEntries.filter((e) => e.targetMs >= nowMs);
+
+      document.getElementById('tab-countdown-badge').textContent = String(state.countdowns.length);
+
+      const heroTitle = document.getElementById('cd-hero-title');
+      const heroSub = document.getElementById('cd-hero-subtitle');
+      const typePill = document.getElementById('cd-hero-type-pill');
+      const ddEl = document.getElementById('cd-clock-dd');
+      const hhEl = document.getElementById('cd-clock-hh');
+      const mmEl = document.getElementById('cd-clock-mm');
+      const ssEl = document.getElementById('cd-clock-ss');
+
+      if (upcoming.length === 0) {
+        typePill.classList.add('hidden');
+        heroTitle.textContent = t('cdHeroEmptyTitle');
+        heroSub.textContent = t('cdHeroEmptySub');
+        ddEl.textContent = '00';
+        hhEl.textContent = '00';
+        mmEl.textContent = '00';
+        ssEl.textContent = '00';
+        return;
+      }
+
+      const nearest = upcoming[0];
+      const urg = getUrgencyMeta(nearest.dateYMD, nearest.sourceKind === 'custom');
+      const diffSec = Math.max(0, Math.floor((nearest.targetMs - nowMs) / 1000));
+      const days = Math.floor(diffSec / 86400);
+      const hours = Math.floor((diffSec % 86400) / 3600);
+      const mins = Math.floor((diffSec % 3600) / 60);
+      const secs = diffSec % 60;
+
+      typePill.classList.remove('hidden');
+      typePill.className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold ${urg.pillCls}`;
+      typePill.textContent = `${nearest.sourceKind === 'custom' ? t('typeCountdown') : t('typeTaskDeadline')} · ${urg.label}`;
+
+      heroTitle.textContent = nearest.title;
+      const dateSummary = `${fmtReadableDate(nearest.dateYMD)}${nearest.timeHHMM ? ` · ${nearest.timeHHMM}` : ''}`;
+      heroSub.textContent = nearest.notes ? `${dateSummary} — ${nearest.notes}` : dateSummary;
+
+      ddEl.textContent = String(days).padStart(2, '0');
+      hhEl.textContent = String(hours).padStart(2, '0');
+      mmEl.textContent = String(mins).padStart(2, '0');
+      ssEl.textContent = String(secs).padStart(2, '0');
+    }
+
+    function renderCountdownDashboard() {
+      updateCountdownHeroClock();
+
+      document.querySelectorAll('.cd-filter-btn').forEach((btn) => {
+        const active = btn.dataset.cdfilter === state.cdFilter;
+        btn.className = active
+          ? 'cd-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer bg-planner-card text-planner-ink shadow-2xs'
+          : 'cd-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer text-planner-muted hover:text-planner-ink';
+      });
+
+      const grid = document.getElementById('countdown-cards-grid');
+      let entries = buildUnifiedCountdownEntries();
+      if (state.cdFilter === 'custom') entries = entries.filter((e) => e.sourceKind === 'custom');
+      if (state.cdFilter === 'tasks') entries = entries.filter((e) => e.sourceKind === 'task');
+
+      if (entries.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-planner-card rounded-3xl border border-planner-border p-10 text-center">
+            <p class="text-sm font-bold text-planner-muted">${esc(t('cdGridEmpty'))}</p>
+          </div>
+        `;
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      entries.forEach((entry) => {
+        const urg = getUrgencyMeta(entry.dateYMD, entry.sourceKind === 'custom');
+        const isPulsing = state.pulseItemId === entry.id;
+        const absDays = Math.abs(urg.days);
+
+        const card = document.createElement('div');
+        card.dataset.itemId = entry.id;
+        card.className = `group bg-planner-card hover:bg-planner-panel rounded-2xl border border-planner-border hover:border-planner-borderStrong shadow-card overflow-hidden flex flex-col transition-all cursor-pointer ${
+          isPulsing ? 'pulse-caramel' : ''
+        }`;
+
+        card.innerHTML = `
+          <div class="h-1.5 w-full ${urg.barCls}"></div>
+          <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="px-2 py-0.5 rounded-md bg-planner-header text-planner-muted text-[10px] font-bold">
+                  ${esc(entry.sourceKind === 'custom' ? t('typeCountdown') : t('typeTaskDeadline'))}
+                </span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${urg.pillCls}">
+                  ${esc(urg.label)}
+                </span>
+              </div>
+
+              <h3 class="text-sm sm:text-base font-extrabold text-planner-ink leading-snug break-words">${esc(entry.title)}</h3>
+              ${
+                entry.notes
+                  ? `<p class="mt-1.5 text-xs text-planner-muted line-clamp-2 leading-relaxed break-words">${esc(entry.notes)}</p>`
+                  : ''
+              }
+            </div>
+
+            <div class="pt-3 border-t border-planner-border flex items-end justify-between gap-2">
+              <div>
+                <div class="text-[11px] font-semibold text-planner-muted tabular-nums">
+                  ${esc(fmtReadableDate(entry.dateYMD))}${entry.timeHHMM ? ` · ${esc(entry.timeHHMM)}` : ''}
+                </div>
+                <button
+                  type="button"
+                  class="cd-jump-cal mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-planner-accent hover:underline cursor-pointer"
+                >
+                  <span>→ ${esc(t('jumpToCal'))}</span>
+                </button>
+              </div>
+
+              <div class="text-right shrink-0">
+                <span class="text-2xl sm:text-3xl font-extrabold tabular-nums ${urg.numCls}">${absDays}</span>
+                <span class="text-[11px] font-bold text-planner-muted ml-0.5">${esc(t('cdUnitDays'))}</span>
+              </div>
+            </div>
+          </div>
+        `;
+
+        card.querySelector('.cd-jump-cal').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.cursorDate = parseYMD(entry.dateYMD);
+          state.activePage = 'schedule';
+          pulseItemBriefly(entry.id);
+          renderAll();
+        });
+
+        card.addEventListener('click', () => openItemModalForEdit(entry.raw, entry.colName));
+        frag.appendChild(card);
+      });
+
+      grid.innerHTML = '';
+      grid.appendChild(frag);
+    }
+
+    function startLiveCountdownTicker() {
+      if (state.tickerId) clearInterval(state.tickerId);
+      state.tickerId = setInterval(() => {
+        if (state.user) updateCountdownHeroClock();
+      }, 1000);
+    }
+
+    // =========================================================================
+    // N. GLOBAL QUICK SEARCH (⌘K / Ctrl+K / / + Highlight + Jump + Quick Edit)
+    // =========================================================================
+    function highlightQueryText(rawText, query) {
+      const str = String(rawText ?? '');
+      const q = query.trim();
+      if (!q) return esc(str);
+      const lowerStr = str.toLowerCase();
+      const lowerQ = q.toLowerCase();
+      let cursor = 0;
+      let html = '';
+      while (cursor < str.length) {
+        const hit = lowerStr.indexOf(lowerQ, cursor);
+        if (hit === -1) {
+          html += esc(str.slice(cursor));
+          break;
+        }
+        html += esc(str.slice(cursor, hit));
+        html += `<mark class="bg-[#FDE68A] text-[#3B312B] rounded px-0.5 font-bold">${esc(str.slice(hit, hit + q.length))}</mark>`;
+        cursor = hit + q.length;
+      }
+      return html;
+    }
+
+    function buildNoteExcerpt(notes, query) {
+      if (!notes) return '';
+      const q = query.trim().toLowerCase();
+      if (!q) return highlightQueryText(notes.slice(0, 75), '');
+      const idx = notes.toLowerCase().indexOf(q);
+      if (idx <= 20) return highlightQueryText(notes.slice(0, 85), query);
+      const start = Math.max(0, idx - 18);
+      const snippet = (start > 0 ? '…' : '') + notes.slice(start, start + 80) + (start + 80 < notes.length ? '…' : '');
+      return highlightQueryText(snippet, query);
+    }
+
+    function computeSearchMatches() {
+      const q = state.search.query.trim().toLowerCase();
+      if (!q) return { all: [], schedule: [], task: [], countdown: [] };
+
+      const matchesQ = (it) =>
+        (it.title || '').toLowerCase().includes(q) || (it.notes || '').toLowerCase().includes(q);
+
+      const schedule = state.events.filter(matchesQ);
+      const task = state.tasks.filter(matchesQ);
+      const countdown = state.countdowns.filter(matchesQ);
+
+      return {
+        all: [...schedule, ...task, ...countdown],
+        schedule,
+        task,
+        countdown,
+      };
+    }
+
+    function renderGlobalSearchDropdown() {
+      const clearBtn = document.getElementById('btn-search-clear');
+      const kbdHint = document.getElementById('search-kbd-hint');
+      const dropdown = document.getElementById('search-dropdown-panel');
+      const listEl = document.getElementById('search-results-list');
+
+      const hasQuery = state.search.query.trim().length > 0;
+      clearBtn.classList.toggle('hidden', !hasQuery);
+      if (kbdHint) kbdHint.classList.toggle('sm:hidden', hasQuery);
+
+      if (!state.search.open || !hasQuery) {
+        dropdown.classList.add('hidden');
+        return;
+      }
+
+      dropdown.classList.remove('hidden');
+      const buckets = computeSearchMatches();
+      const activeList = buckets[state.search.filter] || buckets.all;
+
+      if (state.search.activeIndex >= activeList.length) {
+        state.search.activeIndex = Math.max(0, activeList.length - 1);
+      }
+
+      document.querySelectorAll('.search-filter-pill').forEach((pill) => {
+        const key = pill.dataset.sfilter;
+        const cnt = (buckets[key] || []).length;
+        const active = state.search.filter === key;
+        pill.querySelector('.sf-count').textContent = String(cnt);
+        pill.className = active
+          ? 'search-filter-pill shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-planner-accent text-[#FFFDF9] transition-all cursor-pointer'
+          : 'search-filter-pill shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-planner-card text-planner-muted hover:text-planner-ink border border-planner-border transition-all cursor-pointer';
+      });
+
+      if (activeList.length === 0) {
+        listEl.innerHTML = `
+          <div class="px-4 py-8 text-center">
+            <p class="text-xs font-bold text-planner-ink">${esc(t('searchEmptyTitle'))}</p>
+            <p class="text-[11px] text-planner-muted mt-1">${esc(t('searchEmptySub'))}</p>
+          </div>
+        `;
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      activeList.forEach((item, idx) => {
+        const selected = idx === state.search.activeIndex;
+        let badgeHtml = '';
+        let dateMeta = '';
+
+        if (item._col === 'events') {
+          const isTB = Boolean(item.isTimeBlock);
+          badgeHtml = isTB
+            ? `<span class="px-1.5 py-0.5 rounded bg-[#E6EFE8] text-[#2D4A36] border border-[#BFD4C4] text-[10px] font-bold shrink-0">🎯 ${esc(t('typeTimeblock'))}</span>`
+            : `<span class="px-1.5 py-0.5 rounded bg-[#E8EEF2] text-[#2B4252] border border-[#CBD7E1] text-[10px] font-bold shrink-0">${esc(t('typeSchedule'))}</span>`;
+          dateMeta = `${fmtShortMD(item.date)} ${item.allDay ? t('allDayTag') : `${item.startTime}–${item.endTime}`}`;
+        } else if (item._col === 'tasks') {
+          if (item.completed) {
+            badgeHtml = `<span class="px-1.5 py-0.5 rounded bg-[#E5DDD0] text-[#5C5147] text-[10px] font-bold shrink-0">${esc(t('typeCompleted'))}</span>`;
+            dateMeta = formatEpochTimestamp(item.completedAt);
+          } else {
+            const urg = getUrgencyMeta(item.deadline);
+            badgeHtml = `<span class="px-1.5 py-0.5 rounded ${urg.pillCls} text-[10px] font-bold shrink-0">${esc(urg.label)}</span>`;
+            dateMeta = `Deadline ${fmtShortMD(item.deadline)}`;
+          }
+        } else {
+          const urg = getUrgencyMeta(item.targetDate, true);
+          badgeHtml = `<span class="px-1.5 py-0.5 rounded ${urg.pillCls} text-[10px] font-bold shrink-0">${esc(t('typeCountdown'))}</span>`;
+          dateMeta = `${fmtShortMD(item.targetDate)}${item.targetTime ? ` ${item.targetTime}` : ''}`;
+        }
+
+        const row = document.createElement('div');
+        row.className = `px-3.5 py-2.5 flex items-start justify-between gap-2.5 transition-colors cursor-pointer ${
+          selected ? 'bg-planner-accentSoft/65' : 'hover:bg-planner-panel'
+        }`;
+
+        row.innerHTML = `
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${badgeHtml}
+              <span class="text-xs font-bold ${item.completed ? 'line-through text-planner-muted' : 'text-planner-ink'} truncate">
+                ${highlightQueryText(item.title, state.search.query)}
+              </span>
+            </div>
+            ${
+              item.notes
+                ? `<p class="mt-1 text-[11px] text-planner-muted line-clamp-1 leading-snug break-words">${buildNoteExcerpt(item.notes, state.search.query)}</p>`
+                : ''
+            }
+            <div class="mt-1 text-[10px] font-semibold text-planner-faint tabular-nums">${esc(dateMeta)}</div>
+          </div>
+
+          <button
+            type="button"
+            class="search-quick-edit shrink-0 p-1.5 rounded-lg bg-planner-card hover:bg-planner-accentSoft border border-planner-border text-planner-muted hover:text-planner-accent transition-colors cursor-pointer"
+            title="${esc(t('editItemTip'))}"
+            aria-label="Edit item"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+            </svg>
+          </button>
+        `;
+
+        row.addEventListener('mouseenter', () => {
+          state.search.activeIndex = idx;
+        });
+
+        row.addEventListener('click', () => jumpToSearchedItem(item));
+
+        row.querySelector('.search-quick-edit').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.search.open = false;
+          renderGlobalSearchDropdown();
+          openItemModalForEdit(item, item._col);
+        });
+
+        frag.appendChild(row);
+      });
+
+      listEl.innerHTML = '';
+      listEl.appendChild(frag);
+    }
+
+    function jumpToSearchedItem(item) {
+      if (!item) return;
+      state.search.open = false;
+      renderGlobalSearchDropdown();
+      pulseItemBriefly(item.id);
+
+      if (item._col === 'countdowns') {
+        state.activePage = 'countdown';
+        state.cdFilter = 'all';
+        renderAll();
+      } else if (item._col === 'tasks') {
+        state.activePage = 'schedule';
+        if (item.deadline) state.cursorDate = parseYMD(item.deadline);
+        if (item.completed) state.completedDrawerOpen = true;
+        renderAll();
+      } else {
+        state.activePage = 'schedule';
+        if (item.date) state.cursorDate = parseYMD(item.date);
+        renderAll();
+      }
+
+      requestAnimationFrame(() => {
+        const targetNode = document.querySelector(`[data-item-id="${CSS.escape(item.id)}"]`);
+        if (targetNode) {
+          targetNode.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      });
+    }
+
+    // =========================================================================
+    // O. CLEAN ADD / EDIT MODAL (Semantic IDs for Grok Bot Automation)
+    // =========================================================================
+    function updateModalUrgencyPreview() {
+      const previewEl = document.getElementById('modal-urgency-preview');
+      const tp = state.modal.type;
+      const dateVal = document.getElementById('modal-date-input').value;
+
+      if ((tp === 'task' || tp === 'countdown') && dateVal) {
+        const urg = getUrgencyMeta(dateVal, tp === 'countdown');
+        previewEl.classList.remove('hidden');
+        previewEl.innerHTML = `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-bold ${urg.pillCls}">
+            <span class="w-1.5 h-1.5 rounded-full ${urg.dotCls}"></span>
+            <span>${esc(urg.label)} · ${esc(fmtReadableDate(dateVal))}</span>
+          </span>
+        `;
+      } else {
+        previewEl.classList.add('hidden');
+        previewEl.innerHTML = '';
+      }
+    }
+
+    function syncModalTypeUI() {
+      const tp = state.modal.type;
+      const isCreate = state.modal.mode === 'create';
+
+      document.getElementById('modal-type-switcher-wrap').classList.toggle('hidden', !isCreate);
+
+      const typeBtnMap = {
+        event: document.getElementById('modal-type-event'),
+        task: document.getElementById('modal-type-task'),
+        countdown: document.getElementById('modal-type-countdown'),
+      };
+      Object.entries(typeBtnMap).forEach(([key, btn]) => {
+        btn.className =
+          key === tp
+            ? 'py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer bg-planner-card text-planner-ink shadow-2xs'
+            : 'py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer text-planner-muted hover:text-planner-ink';
+      });
+
+      const lblDate = document.getElementById('lbl-modal-date');
+      const titleInput = document.getElementById('modal-title-input');
+      const wrapAllDay = document.getElementById('wrap-event-allday');
+      const wrapTimes = document.getElementById('wrap-event-times');
+      const wrapCdTime = document.getElementById('wrap-countdown-time');
+      const isAllDay = document.getElementById('modal-allday-checkbox').checked;
+
+      if (tp === 'event') {
+        lblDate.textContent = t('fDateEvent');
+        titleInput.placeholder = t('phEvent');
+        wrapAllDay.classList.remove('hidden');
+        wrapTimes.classList.toggle('hidden', isAllDay);
+        wrapCdTime.classList.add('hidden');
+      } else if (tp === 'task') {
+        lblDate.textContent = t('fDateTask');
+        titleInput.placeholder = t('phTask');
+        wrapAllDay.classList.add('hidden');
+        wrapTimes.classList.add('hidden');
+        wrapCdTime.classList.add('hidden');
+      } else {
+        lblDate.textContent = t('fDateCountdown');
+        titleInput.placeholder = t('phCountdown');
+        wrapAllDay.classList.add('hidden');
+        wrapTimes.classList.add('hidden');
+        wrapCdTime.classList.remove('hidden');
+      }
+
+      updateModalUrgencyPreview();
+    }
+
+    function openItemModalForCreate({
+      type = 'event',
+      date = toYMD(state.cursorDate),
+      startTime = '09:00',
+      endTime = '10:00',
+      prefillTitle = '',
+      prefillNotes = '',
+    } = {}) {
+      state.modal = {
+        open: true,
+        mode: 'create',
+        type,
+        editId: null,
+        editCollection: null,
+        editRaw: null,
+      };
+
+      document.getElementById('modal-error-banner').classList.add('hidden');
+      document.getElementById('modal-completed-banner').classList.add('hidden');
+      document.getElementById('modal-timeblock-tag').classList.add('hidden');
+      document.getElementById('modal-updated-by').classList.add('hidden');
+      document.getElementById('btn-modal-delete').classList.add('hidden');
+      document.getElementById('modal-heading').textContent = t('modalCreateTitle');
+
+      document.getElementById('modal-title-input').value = prefillTitle;
+      document.getElementById('modal-date-input').value = date;
+      document.getElementById('modal-allday-checkbox').checked = false;
+      document.getElementById('modal-start-time').value = startTime;
+      document.getElementById('modal-end-time').value = endTime;
+      document.getElementById('modal-target-time').value = '';
+      document.getElementById('modal-notes-input').value = prefillNotes;
+
+      syncModalTypeUI();
+      document.getElementById('item-modal-backdrop').classList.remove('hidden');
+      setTimeout(() => document.getElementById('modal-title-input').focus(), 40);
+    }
+
+    function openItemModalForEdit(item, colName) {
+      if (!item) return;
+      const type = colName === 'events' ? 'event' : colName === 'tasks' ? 'task' : 'countdown';
+
+      state.modal = {
+        open: true,
+        mode: 'edit',
+        type,
+        editId: item.id,
+        editCollection: colName,
+        editRaw: item,
+      };
+
+      document.getElementById('modal-error-banner').classList.add('hidden');
+      document.getElementById('btn-modal-delete').classList.remove('hidden');
+      document.getElementById('modal-timeblock-tag').classList.toggle('hidden', !(colName === 'events' && item.isTimeBlock));
+
+      const completedBanner = document.getElementById('modal-completed-banner');
+      if (colName === 'tasks' && item.completed) {
+        completedBanner.classList.remove('hidden');
+        document.getElementById('modal-completed-info').textContent = formatEpochTimestamp(item.completedAt);
+        document.getElementById('modal-heading').textContent = t('modalInspectCompleted');
+      } else {
+        completedBanner.classList.add('hidden');
+        if (colName === 'events' && item.isTimeBlock) document.getElementById('modal-heading').textContent = t('modalEditTimeblock');
+        else if (colName === 'events') document.getElementById('modal-heading').textContent = t('modalEditSchedule');
+        else if (colName === 'tasks') document.getElementById('modal-heading').textContent = t('modalEditTask');
+        else document.getElementById('modal-heading').textContent = t('modalEditCountdown');
+      }
+
+      document.getElementById('modal-title-input').value = item.title || '';
+      document.getElementById('modal-notes-input').value = item.notes || '';
+
+      if (type === 'event') {
+        document.getElementById('modal-date-input').value = item.date || toYMD(state.cursorDate);
+        document.getElementById('modal-allday-checkbox').checked = Boolean(item.allDay);
+        document.getElementById('modal-start-time').value = item.startTime || '09:00';
+        document.getElementById('modal-end-time').value = item.endTime || '10:00';
+      } else if (type === 'task') {
+        document.getElementById('modal-date-input').value = item.deadline || toYMD(state.cursorDate);
+      } else {
+        document.getElementById('modal-date-input').value = item.targetDate || toYMD(state.cursorDate);
+        document.getElementById('modal-target-time').value = item.targetTime || '';
+      }
+
+      const metaEl = document.getElementById('modal-updated-by');
+      if (item.updatedBy) {
+        metaEl.textContent = t('updatedByMeta', item.updatedBy, formatShortDateTime(item.updatedAt));
+        metaEl.classList.remove('hidden');
+      } else {
+        metaEl.classList.add('hidden');
+      }
+
+      syncModalTypeUI();
+      document.getElementById('item-modal-backdrop').classList.remove('hidden');
+    }
+
+    function closeItemModal() {
+      state.modal.open = false;
+      document.getElementById('item-modal-backdrop').classList.add('hidden');
+    }
+
+    async function handleModalSaveSubmit(e) {
+      e.preventDefault();
+      const errBanner = document.getElementById('modal-error-banner');
+      errBanner.classList.add('hidden');
+
+      const title = document.getElementById('modal-title-input').value.trim();
+      const dateVal = document.getElementById('modal-date-input').value;
+      const notes = document.getElementById('modal-notes-input').value.trim();
+
+      if (!title) {
+        errBanner.textContent = t('errTitleReq');
+        errBanner.classList.remove('hidden');
+        return;
+      }
+      if (!dateVal) {
+        errBanner.textContent = t('errDateReq');
+        errBanner.classList.remove('hidden');
+        return;
+      }
+
+      const tp = state.modal.type;
+      let targetCol = '';
+      let payload = {};
+
+      if (tp === 'event') {
+        const allDay = document.getElementById('modal-allday-checkbox').checked;
+        const startTime = document.getElementById('modal-start-time').value || '09:00';
+        const endTime = document.getElementById('modal-end-time').value || '10:00';
+
+        if (!allDay && hhmmToMinutes(endTime) <= hhmmToMinutes(startTime)) {
+          errBanner.textContent = t('errTimeOrder');
+          errBanner.classList.remove('hidden');
+          return;
+        }
+
+        const isTB = state.modal.mode === 'edit' ? Boolean(state.modal.editRaw?.isTimeBlock) : false;
+        const linkedTaskId = state.modal.mode === 'edit' ? state.modal.editRaw?.linkedTaskId || null : null;
+
+        targetCol = 'events';
+        payload = {
+          title,
+          date: dateVal,
+          startTime: allDay ? '09:00' : startTime,
+          endTime: allDay ? '18:00' : endTime,
+          allDay,
+          isTimeBlock: isTB,
+          linkedTaskId,
+          notes,
+        };
+      } else if (tp === 'task') {
+        const wasCompleted = state.modal.mode === 'edit' ? Boolean(state.modal.editRaw?.completed) : false;
+        const prevCompletedAt = state.modal.mode === 'edit' ? state.modal.editRaw?.completedAt || null : null;
+
+        targetCol = 'tasks';
+        payload = {
+          title,
+          deadline: dateVal,
+          notes,
+          completed: wasCompleted,
+          completedAt: prevCompletedAt,
+        };
+      } else {
+        const targetTime = document.getElementById('modal-target-time').value || '';
+        targetCol = 'countdowns';
+        payload = {
+          title,
+          targetDate: dateVal,
+          targetTime,
+          notes,
+        };
+      }
+
+      const editingId = state.modal.editId;
+      const isEdit = state.modal.mode === 'edit' && editingId;
+      closeItemModal();
+
+      if (isEdit) {
+        await updateSharedDoc(targetCol, editingId, payload);
+        pulseItemBriefly(editingId);
+      } else {
+        const createdId = await createSharedDoc(targetCol, payload);
+        pulseItemBriefly(createdId);
+      }
+      showToast(t('toastSaved'), { duration: 2800 });
+    }
+
+    async function handleModalDeleteClick() {
+      const raw = state.modal.editRaw;
+      const colName = state.modal.editCollection;
+      if (!raw || !raw.id || !colName) return;
+      closeItemModal();
+
+      const backup = { ...raw };
+      delete backup.id;
+      delete backup._col;
+      delete backup.updatedAt;
+      delete backup.updatedBy;
+
+      await deleteSharedDoc(colName, raw.id);
+      showToast(t('toastItemDeleted', raw.title), {
+        duration: 6000,
+        actions: [
+          {
+            label: t('actionUndo'),
+            primary: true,
+            onClick: () => createSharedDoc(colName, backup),
+          },
+        ],
+      });
+    }
+
+    // =========================================================================
+    // P. MASTER TRANSLATION & VIEW SYNCHRONIZATION
+    // =========================================================================
+    function applyTranslations() {
+      document.documentElement.lang = state.lang === 'en' ? 'en' : 'zh-Hant';
+
+      document.querySelectorAll('.lang-toggle-btn').forEach((btn) => {
+        const active = btn.dataset.langSwitch === state.lang;
+        btn.className = active
+          ? 'lang-toggle-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-planner-card text-planner-ink shadow-2xs transition-all cursor-pointer'
+          : 'lang-toggle-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-planner-muted hover:text-planner-ink transition-all cursor-pointer';
+      });
+
+      // Login Gate
+      document.getElementById('login-title').textContent = t('appTitle');
+      document.getElementById('login-subtitle').textContent = t('loginSubtitle');
+      document.getElementById('login-privacy-note').textContent = t('loginPrivacy');
+      document.getElementById('auth-checking-text').textContent = t('authChecking');
+      document.getElementById('unauth-domain-title').textContent = t('unauthDomainTitle');
+      document.getElementById('unauth-domain-desc').textContent = t('unauthDomainDesc');
+      document.getElementById('btn-copy-domain').textContent = t('copyDomain');
+      document.getElementById('btn-google-login-text').textContent = t('googleLogin');
+      document.getElementById('login-divider-text').textContent = t('orEmail');
+      document.getElementById('lbl-login-email').textContent = t('emailLbl');
+      document.getElementById('lbl-login-password').textContent = t('passLbl');
+      document.getElementById('login-submit-text').textContent = t('loginSubmit');
+
+      // Permission Banner
+      document.getElementById('perm-banner-title').textContent = t('permBannerTitle');
+      document.getElementById('perm-banner-desc').textContent = t('permBannerDesc');
+      document.getElementById('btn-perm-sign-out').textContent = t('permSignOutBtn');
+
+      // Top Header & Global Search
+      document.getElementById('brand-header-title').textContent = t('appTitle');
+      document.getElementById('tab-page-schedule-label').textContent = t('tabSchedule');
+      document.getElementById('tab-page-countdown-label').textContent = t('tabCountdown');
+      document.getElementById('global-search-input').placeholder = t('searchPlaceholder');
+      document.getElementById('search-footer-hint').textContent = t('searchFooter');
+      document.getElementById('btn-open-add-label').textContent = t('addBtn');
+
+      const sfMap = { all: 'sfAll', schedule: 'sfSchedule', task: 'sfTask', countdown: 'sfCountdown' };
+      document.querySelectorAll('.search-filter-pill').forEach((pill) => {
+        const key = pill.dataset.sfilter;
+        if (sfMap[key]) pill.querySelector('.sf-label').textContent = t(sfMap[key]);
+      });
+
+      // Account Dropdown
+      document.getElementById('acct-status-heading').textContent = t('sharedHeading');
+      document.getElementById('btn-copy-uid').textContent = t('copyUid');
+      document.getElementById('btn-load-sample-label').textContent = t('loadSample');
+      document.getElementById('btn-export-json-label').textContent = t('exportBackup');
+      document.getElementById('btn-import-json-label').textContent = t('importBackup');
+      document.getElementById('btn-sign-out-label').textContent = t('signOut');
+      updateAccountHeaderDisplay();
+      setPermissionDeniedUI(state.permissionDenied);
+
+      // Calendar & Tasks Labels
+      document.getElementById('btn-cal-today').textContent = t('today');
+      document.getElementById('cal-leg-event').textContent = t('calLegEvent');
+      document.getElementById('cal-leg-block').textContent = t('calLegBlock');
+      document.querySelector('[data-calview="month"]').textContent = t('viewMonth');
+      document.querySelector('[data-calview="week"]').textContent = t('viewWeek');
+      document.querySelector('[data-calview="day"]').textContent = t('viewDay');
+
+      document.getElementById('tasks-panel-title').textContent = t('tasksHeading');
+      document.getElementById('tasks-drag-hint').textContent = t('dragLeftHint');
+      document.getElementById('urg-leg-red').textContent = t('legRed');
+      document.getElementById('urg-leg-orange').textContent = t('legOrange');
+      document.getElementById('urg-leg-amber').textContent = t('legAmber');
+      document.getElementById('urg-leg-blue').textContent = t('legBlue');
+
+      // Countdown Labels
+      document.getElementById('cd-hero-kicker').textContent = t('cdHeroKicker');
+      document.getElementById('cd-lbl-dd').textContent = t('cdUnitDays');
+      document.getElementById('cd-lbl-hh').textContent = t('cdUnitHours');
+      document.getElementById('cd-lbl-mm').textContent = t('cdUnitMins');
+      document.getElementById('cd-lbl-ss').textContent = t('cdUnitSecs');
+      document.querySelector('[data-cdfilter="all"]').textContent = t('cdFilterAll');
+      document.querySelector('[data-cdfilter="custom"]').textContent = t('cdFilterCustom');
+      document.querySelector('[data-cdfilter="tasks"]').textContent = t('cdFilterTasks');
+      document.getElementById('btn-add-countdown-label').textContent = t('addCountdownBtn');
+
+      // Modal Labels
+      document.getElementById('modal-timeblock-tag-text').textContent = t('typeTimeblock');
+      document.getElementById('modal-type-event').textContent = t('typeSchedule');
+      document.getElementById('modal-type-task').textContent = t('typeTask');
+      document.getElementById('modal-type-countdown').textContent = t('sfCountdown');
+      document.getElementById('btn-modal-restore-label').textContent = t('restoreFullBtn');
+      document.getElementById('lbl-modal-title').textContent = t('fTitle');
+      document.getElementById('lbl-modal-allday').textContent = t('fAllDay');
+      document.getElementById('lbl-modal-start').textContent = t('fStartTime');
+      document.getElementById('lbl-modal-end').textContent = t('fEndTime');
+      document.getElementById('lbl-modal-cd-time').textContent = t('fTargetTime');
+      document.getElementById('lbl-modal-notes').textContent = t('fNotes');
+      document.getElementById('modal-notes-input').placeholder = t('phNotes');
+      document.getElementById('btn-modal-delete').textContent = t('btnDelete');
+      document.getElementById('btn-modal-cancel').textContent = t('btnCancel');
+      document.getElementById('modal-save-btn').textContent = t('btnSave');
+
+      if (state.modal.open) syncModalTypeUI();
+      if (state.user) renderAll();
+    }
+
+    function renderTopPageTabs() {
+      const isSchedule = state.activePage === 'schedule';
+      const tabSched = document.getElementById('tab-page-schedule');
+      const tabCd = document.getElementById('tab-page-countdown');
+
+      tabSched.className = isSchedule
+        ? 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-extrabold bg-planner-card text-planner-ink shadow-2xs transition-all cursor-pointer whitespace-nowrap'
+        : 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold text-planner-muted hover:text-planner-ink transition-all cursor-pointer whitespace-nowrap';
+
+      tabCd.className = !isSchedule
+        ? 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-extrabold bg-planner-card text-planner-ink shadow-2xs transition-all cursor-pointer whitespace-nowrap'
+        : 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold text-planner-muted hover:text-planner-ink transition-all cursor-pointer whitespace-nowrap';
+
+      document.getElementById('page-schedule').classList.toggle('hidden', !isSchedule);
+      document.getElementById('page-countdown').classList.toggle('hidden', isSchedule);
+    }
+
+    function renderAll() {
+      if (!state.user) return;
+      renderTopPageTabs();
+      renderCalendarSidePanel();
+      renderTasksSidePanel();
+      renderCountdownDashboard();
+      renderGlobalSearchDropdown();
+    }
+
+    // =========================================================================
+    // Q. EVENT LISTENERS & KEYBOARD SHORTCUTS
+    // =========================================================================
+    document.querySelectorAll('.lang-toggle-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextLang = btn.dataset.langSwitch;
+        if (nextLang && I18N[nextLang]) {
+          state.lang = nextLang;
+          applyTranslations();
+          saveUserLanguagePref(nextLang);
+        }
+      });
+    });
+
+    // Login Gate Events
+    document.getElementById('btn-google-login').addEventListener('click', handleGoogleSignIn);
+    document.getElementById('email-login-form').addEventListener('submit', handleEmailPasswordSignIn);
+    document.getElementById('btn-copy-domain').addEventListener('click', () => {
+      const host = window.location.hostname || window.location.host || 'localhost';
+      copyTextSafe(host, t('domainCopiedToast'));
+    });
+    document.getElementById('btn-perm-sign-out').addEventListener('click', handleSignOut);
+
+    // Top Page Tabs
+    document.getElementById('tab-page-schedule').addEventListener('click', () => {
+      state.activePage = 'schedule';
+      renderAll();
+    });
+    document.getElementById('tab-page-countdown').addEventListener('click', () => {
+      state.activePage = 'countdown';
+      renderAll();
+    });
+
+    // Primary "+ Add" Buttons
+    document.getElementById('btn-open-add-modal').addEventListener('click', () => {
+      const defaultType = state.activePage === 'countdown' ? 'countdown' : 'event';
+      openItemModalForCreate({ type: defaultType });
+    });
+    document.getElementById('btn-quick-add-task').addEventListener('click', () => {
+      openItemModalForCreate({ type: 'task' });
+    });
+    document.getElementById('btn-add-countdown').addEventListener('click', () => {
+      openItemModalForCreate({ type: 'countdown' });
+    });
+
+    // Account Menu & Backup Controls
+    document.getElementById('btn-account-menu').addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById('account-dropdown-panel').classList.toggle('hidden');
+    });
+    document.getElementById('btn-copy-uid').addEventListener('click', () => {
+      if (state.user?.uid) copyTextSafe(state.user.uid, t('uidCopiedToast'));
+    });
+    document.getElementById('btn-load-sample').addEventListener('click', seedSharedSampleData);
+    document.getElementById('btn-export-json').addEventListener('click', exportWorkspaceJSON);
+    document.getElementById('btn-import-json').addEventListener('click', () => {
+      document.getElementById('import-json-input').click();
+    });
+    document.getElementById('import-json-input').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (file) handleImportJSONFile(file);
+      e.target.value = '';
+    });
+    document.getElementById('btn-sign-out').addEventListener('click', handleSignOut);
+
+    // Calendar Navigation & View Switcher
+    document.getElementById('btn-cal-prev').addEventListener('click', () => {
+      if (state.calView === 'month') {
+        state.cursorDate = new Date(state.cursorDate.getFullYear(), state.cursorDate.getMonth() - 1, 1);
+      } else if (state.calView === 'week') {
+        state.cursorDate = addDays(state.cursorDate, -7);
+      } else {
+        state.cursorDate = addDays(state.cursorDate, -1);
+      }
+      renderCalendarSidePanel();
+    });
+    document.getElementById('btn-cal-next').addEventListener('click', () => {
+      if (state.calView === 'month') {
+        state.cursorDate = new Date(state.cursorDate.getFullYear(), state.cursorDate.getMonth() + 1, 1);
+      } else if (state.calView === 'week') {
+        state.cursorDate = addDays(state.cursorDate, 7);
+      } else {
+        state.cursorDate = addDays(state.cursorDate, 1);
+      }
+      renderCalendarSidePanel();
+    });
+    document.getElementById('btn-cal-today').addEventListener('click', () => {
+      state.cursorDate = getTodayMidnight();
+      renderCalendarSidePanel();
+    });
+    document.querySelectorAll('.cal-view-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.calView = btn.dataset.calview;
+        renderCalendarSidePanel();
+      });
+    });
+
+    // Completed Tasks History Drawer Controls
+    document.getElementById('btn-toggle-completed-drawer').addEventListener('click', () => {
+      state.completedDrawerOpen = !state.completedDrawerOpen;
+      state.confirmClearHistory = false;
+      renderCompletedHistoryDrawer();
+    });
+    document.getElementById('btn-clear-history-ask').addEventListener('click', () => {
+      state.confirmClearHistory = true;
+      renderCompletedHistoryDrawer();
+    });
+    document.getElementById('btn-clear-history-no').addEventListener('click', () => {
+      state.confirmClearHistory = false;
+      renderCompletedHistoryDrawer();
+    });
+    document.getElementById('btn-clear-history-yes').addEventListener('click', confirmClearAllCompletedTasks);
+
+    // Countdown Filter Pills
+    document.querySelectorAll('.cd-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.cdFilter = btn.dataset.cdfilter;
+        renderCountdownDashboard();
+      });
+    });
+
+    // Global Quick Search Input & Keyboard Navigation
+    const searchInputEl = document.getElementById('global-search-input');
+    searchInputEl.addEventListener('focus', () => {
+      if (state.search.query.trim()) {
+        state.search.open = true;
+        renderGlobalSearchDropdown();
+      }
+    });
+    searchInputEl.addEventListener('input', (e) => {
+      state.search.query = e.target.value;
+      state.search.open = Boolean(state.search.query.trim());
+      state.search.activeIndex = 0;
+      renderGlobalSearchDropdown();
+    });
+    searchInputEl.addEventListener('keydown', (e) => {
+      if (!state.search.open) return;
+      const buckets = computeSearchMatches();
+      const list = buckets[state.search.filter] || buckets.all;
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (list.length > 0) {
+          state.search.activeIndex = (state.search.activeIndex + 1) % list.length;
+          renderGlobalSearchDropdown();
+        }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (list.length > 0) {
+          state.search.activeIndex = (state.search.activeIndex - 1 + list.length) % list.length;
+          renderGlobalSearchDropdown();
+        }
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (list[state.search.activeIndex]) {
+          jumpToSearchedItem(list[state.search.activeIndex]);
+        }
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        state.search.open = false;
+        renderGlobalSearchDropdown();
+        searchInputEl.blur();
+      }
+    });
+
+    document.getElementById('btn-search-clear').addEventListener('click', () => {
+      state.search.query = '';
+      state.search.open = false;
+      searchInputEl.value = '';
+      renderGlobalSearchDropdown();
+      searchInputEl.focus();
+    });
+
+    document.querySelectorAll('.search-filter-pill').forEach((pill) => {
+      pill.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.search.filter = pill.dataset.sfilter;
+        state.search.activeIndex = 0;
+        renderGlobalSearchDropdown();
+      });
+    });
+
+    // Modal Controls
+    document.getElementById('modal-type-event').addEventListener('click', () => {
+      state.modal.type = 'event';
+      syncModalTypeUI();
+    });
+    document.getElementById('modal-type-task').addEventListener('click', () => {
+      state.modal.type = 'task';
+      syncModalTypeUI();
+    });
+    document.getElementById('modal-type-countdown').addEventListener('click', () => {
+      state.modal.type = 'countdown';
+      syncModalTypeUI();
+    });
+    document.getElementById('modal-allday-checkbox').addEventListener('change', syncModalTypeUI);
+    document.getElementById('modal-date-input').addEventListener('input', updateModalUrgencyPreview);
+
+    document.getElementById('btn-modal-restore').addEventListener('click', async () => {
+      const raw = state.modal.editRaw;
+      if (!raw) return;
+      closeItemModal();
+      await restoreTaskToPending(raw, true);
+    });
+
+    document.getElementById('item-modal-form').addEventListener('submit', handleModalSaveSubmit);
+    document.getElementById('btn-modal-delete').addEventListener('click', handleModalDeleteClick);
+    document.getElementById('btn-modal-close').addEventListener('click', closeItemModal);
+    document.getElementById('btn-modal-cancel').addEventListener('click', closeItemModal);
+    document.getElementById('item-modal-backdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'item-modal-backdrop') closeItemModal();
+    });
+
+    // Global Click-Outside & Keyboard Shortcuts (⌘K / Ctrl+K / / / Esc)
+    document.addEventListener('click', (e) => {
+      const acctWrap = document.getElementById('account-menu-wrap');
+      if (acctWrap && !acctWrap.contains(e.target)) {
+        document.getElementById('account-dropdown-panel').classList.add('hidden');
+      }
+      const searchWrap = document.getElementById('global-search-container');
+      if (searchWrap && !searchWrap.contains(e.target)) {
+        state.search.open = false;
+        renderGlobalSearchDropdown();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!state.user) return;
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputEl.focus();
+        searchInputEl.select();
+        if (state.search.query.trim()) {
+          state.search.open = true;
+          renderGlobalSearchDropdown();
+        }
+        return;
+      }
+
+      const tag = (document.activeElement?.tagName || '').toLowerCase();
+      const isTyping = tag === 'input' || tag === 'textarea' || document.activeElement?.isContentEditable;
+
+      if (!isTyping && e.key === '/' && !state.modal.open) {
+        e.preventDefault();
+        searchInputEl.focus();
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        if (state.modal.open) closeItemModal();
+        else if (state.search.open) {
+          state.search.open = false;
+          renderGlobalSearchDropdown();
+        }
+        document.getElementById('account-dropdown-panel').classList.add('hidden');
+      }
+    });
+
+    // Initial Translation Render
+    applyTranslations();
+    refreshLucideIcons();
+  </script>
+</body>
+</html>
